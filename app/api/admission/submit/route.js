@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase";
-import { DEFAULT_SCHOOL_ID, IS_ADMISSION_FORM_OPEN } from "@/lib/constants";
+import {
+  DEFAULT_SCHOOL_ID,
+  IS_ADMISSION_FORM_OPEN,
+  NURSERY_ONLY_MODE,
+  NURSERY_CLASS_ID,
+  ALLOWED_CLASS_IDS,
+} from "@/lib/constants";
+
+function generateApplicationNumber() {
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  return `MIS-ADM-2027-${randomSuffix}`;
+}
 
 export async function POST(request) {
   try {
@@ -59,9 +70,37 @@ export async function POST(request) {
       );
     }
 
-    if (!father_phone && !mother_phone && !guardian_phone) {
+    // Strict Nursery-only enforcement on server
+    if (
+      NURSERY_ONLY_MODE &&
+      Array.isArray(ALLOWED_CLASS_IDS) &&
+      !ALLOWED_CLASS_IDS.includes(applying_for_class_id)
+    ) {
       return NextResponse.json(
-        { error: "At least one parent/guardian contact phone number is required." },
+        {
+          error:
+            "Online admission is currently open exclusively for Nursery (Session 2027–2028). For higher classes or scholarship exam, please visit https://www.misrupahi.com/scat.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Reject future DOB
+    const parsedDob = new Date(date_of_birth);
+    if (Number.isNaN(parsedDob.getTime()) || parsedDob > new Date()) {
+      return NextResponse.json(
+        { error: "Please enter a valid student date of birth." },
+        { status: 400 }
+      );
+    }
+
+    const primaryPhoneDigits = String(
+      father_phone || mother_phone || guardian_phone || ""
+    ).replace(/\D/g, "");
+
+    if (primaryPhoneDigits.length < 10) {
+      return NextResponse.json(
+        { error: "A valid 10-digit parent/guardian contact phone number is required." },
         { status: 400 }
       );
     }
@@ -91,16 +130,11 @@ export async function POST(request) {
       activeSessionId = anySession?.[0]?.id || "7c39068e-d826-48c3-b663-a6310da8e6ed";
     }
 
-    // 2. Generate Unique Application Serial (e.g. MIS-ADM-2027-1042)
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const appNumber = `MIS-ADM-2027-${randomSuffix}`;
-
-    // 3. Insert into isolated admission_applications table
-    const applicationPayload = {
-      application_number: appNumber,
+    // 2. Insert into isolated admission_applications table (retry on serial collision)
+    const basePayload = {
       school_id: DEFAULT_SCHOOL_ID,
       academic_session_id: activeSessionId,
-      applying_for_class_id,
+      applying_for_class_id: NURSERY_ONLY_MODE ? NURSERY_CLASS_ID : applying_for_class_id,
       first_name: first_name.trim(),
       last_name: last_name.trim(),
       date_of_birth,
@@ -126,25 +160,49 @@ export async function POST(request) {
       state: state?.trim() || "Assam",
       pin_code: pin_code.trim(),
       prev_school_name: prev_school_name?.trim() || null,
-      prev_class: prev_class?.trim() || null,
-      prev_score_percentage: prev_score_percentage ? parseFloat(prev_score_percentage) : null,
+      prev_class: NURSERY_ONLY_MODE ? null : prev_class?.trim() || null,
+      prev_score_percentage: NURSERY_ONLY_MODE
+        ? null
+        : prev_score_percentage
+        ? parseFloat(prev_score_percentage)
+        : null,
       requires_transport: !!requires_transport,
-      transport_pickup_location: transport_pickup_location?.trim() || null,
-      requires_hostel: !!requires_hostel,
+      transport_pickup_location: requires_transport
+        ? transport_pickup_location?.trim() || null
+        : null,
+      requires_hostel: NURSERY_ONLY_MODE ? false : !!requires_hostel,
       documents: Array.isArray(documents) ? documents : [],
       status: "submitted",
     };
 
-    const { data: inserted, error: insertError } = await supabase
-      .from("admission_applications")
-      .insert(applicationPayload)
-      .select("id, application_number, created_at")
-      .single();
+    let inserted = null;
+    let insertError = null;
 
-    if (insertError) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const appNumber = generateApplicationNumber();
+      const res = await supabase
+        .from("admission_applications")
+        .insert({ ...basePayload, application_number: appNumber })
+        .select("id, application_number, created_at")
+        .single();
+
+      if (!res.error) {
+        inserted = res.data;
+        insertError = null;
+        break;
+      }
+
+      insertError = res.error;
+      // Retry only if unique constraint collision on application_number
+      if (res.error.code !== "23505") {
+        break;
+      }
+    }
+
+    if (insertError || !inserted) {
       console.error("[API: Admission Submit] Database insert error:", insertError);
       return NextResponse.json(
-        { error: insertError.message || "Failed to record admission application." },
+        { error: insertError?.message || "Failed to record admission application." },
         { status: 500 }
       );
     }
@@ -154,7 +212,7 @@ export async function POST(request) {
       applicationNumber: inserted.application_number,
       applicationId: inserted.id,
       createdAt: inserted.created_at,
-      message: "Application submitted successfully!",
+      message: "Nursery admission application submitted successfully!",
     });
   } catch (err) {
     console.error("[API: Admission Submit] Internal exception:", err);

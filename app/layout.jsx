@@ -16,9 +16,9 @@ export const viewport = {
 };
 
 export const metadata = {
-  title: "Online Admission 2027–2028 | Mahmud International School, Rupahi (Nagaon, Assam)",
+  title: "Nursery Online Admission 2027–2028 | Mahmud International School, Rupahi (Nagaon, Assam)",
   description:
-    "Official online admission portal for Mahmud International School, Rupahi, Nagaon, Assam (Session 2027–2028). Nursery to Class XII (Science, Commerce, Arts). Top English medium school with GPS bus fleet, smart campus & safe hostel. Apply in 3 mins.",
+    "Official online Nursery admission portal for Mahmud International School, Rupahi, Nagaon, Assam (Session 2027–2028). Admissions currently open exclusively for Nursery (Age 3+ years). English medium smart classrooms & GPS bus transport. Apply in 3 mins.",
   keywords: [
     "best school in rupahi",
     "school admission in rupahi",
@@ -55,9 +55,9 @@ export const metadata = {
     },
   },
   openGraph: {
-    title: "Online Admission 2027–2028 | Mahmud International School, Rupahi",
+    title: "Nursery Online Admission 2027–2028 | Mahmud International School, Rupahi",
     description:
-      "Official Online Admission Portal for Nursery to Class XII. Modern smart digital classrooms, GPS bus fleet, science laboratories & residential boarding in Rupahi, Nagaon, Assam.",
+      "Official Online Nursery Admission Portal (Session 2027–2028) at Mahmud International School, Rupahi, Nagaon, Assam. Play-based English medium foundational learning & safe GPS bus transport.",
     url: "https://admission.misrupahi.com",
     siteName: "Mahmud International School Admissions",
     locale: "en_IN",
@@ -65,9 +65,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Online Admission 2027–2028 | Mahmud International School, Rupahi",
+    title: "Nursery Online Admission 2027–2028 | Mahmud International School, Rupahi",
     description:
-      "Apply online for Nursery to Class XII at Mahmud International School, Rupahi, Assam. Modern smart classrooms, safe GPS transport & hostel boarding.",
+      "Apply online for Nursery Admission (Session 2027–2028) at Mahmud International School, Rupahi, Assam. Modern smart classrooms & safe GPS transport.",
   },
 };
 
@@ -106,7 +106,7 @@ const jsonLd = {
         { "@type": "AdministrativeArea", name: "Samaguri" },
         { "@type": "City", name: "Nagaon" },
       ],
-      telephone: "+91-98540-12345",
+      telephone: "+91-93650-34877",
       email: "admissions@misrupahi.com",
       priceRange: "₹₹",
       openingHoursSpecification: [

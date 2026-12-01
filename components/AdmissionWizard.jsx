@@ -22,6 +22,9 @@ import {
   AlertCircle,
   ChevronDown,
   ShieldCheck,
+  Lock,
+  ArrowUpRight,
+  Info,
 } from "lucide-react";
 import {
   BLOOD_GROUPS,
@@ -30,6 +33,10 @@ import {
   GENDERS,
   FALLBACK_CLASSES,
   ADMISSION_STEPS,
+  NURSERY_ONLY_MODE,
+  NURSERY_CLASS_ID,
+  NURSERY_CLASS_NAME,
+  SCAT_REGISTRATION_URL,
 } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 import confetti from "canvas-confetti";
@@ -39,7 +46,11 @@ export default function AdmissionWizard({ onSuccess }) {
   const [direction, setDirection] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [classesList, setClassesList] = useState(FALLBACK_CLASSES);
+  const [classesList, setClassesList] = useState(
+    NURSERY_ONLY_MODE
+      ? FALLBACK_CLASSES.filter((c) => c.id === NURSERY_CLASS_ID)
+      : FALLBACK_CLASSES
+  );
 
   // Form State
   const [formData, setFormData] = useState({
@@ -51,7 +62,7 @@ export default function AdmissionWizard({ onSuccess }) {
     blood_group: "O+",
     category: "General",
     religion: "Islam",
-    applying_for_class_id: "",
+    applying_for_class_id: NURSERY_ONLY_MODE ? NURSERY_CLASS_ID : "",
 
     // Step 2: Parents Info
     father_name: "",
@@ -88,6 +99,22 @@ export default function AdmissionWizard({ onSuccess }) {
   // Load active classes from Supabase
   useEffect(() => {
     async function loadSchoolClasses() {
+      if (NURSERY_ONLY_MODE) {
+        const nurseryFallback =
+          FALLBACK_CLASSES.find((c) => c.id === NURSERY_CLASS_ID) || {
+            id: NURSERY_CLASS_ID,
+            name: NURSERY_CLASS_NAME,
+            numeric_level: 1,
+          };
+        setClassesList([nurseryFallback]);
+        setFormData((prev) => ({
+          ...prev,
+          applying_for_class_id: NURSERY_CLASS_ID,
+          requires_hostel: false,
+        }));
+        return;
+      }
+
       try {
         const { data, error } = await supabase
           .from("classes")
@@ -116,7 +143,16 @@ export default function AdmissionWizard({ onSuccess }) {
         const saved = sessionStorage.getItem("mis_admission_draft");
         if (saved) {
           const parsed = JSON.parse(saved);
-          setFormData((prev) => ({ ...prev, ...parsed }));
+          setFormData((prev) => ({
+            ...prev,
+            ...parsed,
+            ...(NURSERY_ONLY_MODE
+              ? {
+                  applying_for_class_id: NURSERY_CLASS_ID,
+                  requires_hostel: false,
+                }
+              : {}),
+          }));
         }
       } catch {}
     }
@@ -190,6 +226,9 @@ export default function AdmissionWizard({ onSuccess }) {
       if (!formData.first_name.trim()) return "Student first name is required.";
       if (!formData.last_name.trim()) return "Student last name is required.";
       if (!formData.date_of_birth) return "Date of birth is required.";
+      if (new Date(formData.date_of_birth) > new Date()) {
+        return "Date of birth cannot be in the future.";
+      }
       if (!formData.applying_for_class_id) return "Please select the class applying for.";
       return null;
     }
@@ -464,53 +503,95 @@ export default function AdmissionWizard({ onSuccess }) {
             {/* STEP 1: STUDENT DEMOGRAPHICS */}
             {currentStep === 1 && (
               <div className="space-y-4 sm:space-y-5">
-                {/* Class Selector Dropdown */}
-                <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-900 block">
-                      Select Class / Grade Applying For <span className="text-rose-500">*</span>
-                    </label>
-                    <span className="text-[11px] font-medium text-slate-500 hidden sm:inline">
-                      Session 2027–2028
-                    </span>
-                  </div>
-
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <GraduationCap size={18} />
+                {/* Class Selector / Nursery-Only Lock Banner */}
+                {NURSERY_ONLY_MODE ? (
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/90 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <GraduationCap size={18} />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                            Applying Class (Pre-Selected)
+                          </span>
+                          <span className="text-sm sm:text-base font-black text-slate-900">
+                            {NURSERY_CLASS_NAME} • Academic Session 2027–2028
+                          </span>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                        <Lock size={11} />
+                        <span>Nursery Only</span>
+                      </span>
                     </div>
-                    <select
-                      value={formData.applying_for_class_id}
-                      onChange={(e) => updateField("applying_for_class_id", e.target.value)}
-                      className="w-full h-11 sm:h-12 pl-10 pr-9 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-colors cursor-pointer appearance-none shadow-2xs"
-                    >
-                      {groupedClasses.map((group) => (
-                        <optgroup
-                          key={group.label}
-                          label={group.label}
-                          className="font-bold text-slate-700 bg-slate-100"
-                        >
-                          {group.classes.map((cls) => (
-                            <option
-                              key={cls.id}
-                              value={cls.id}
-                              className="font-medium text-slate-900 bg-white py-1"
-                            >
-                              {cls.name} • Session 2027-2028
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                    <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-500">
-                      <ChevronDown size={16} />
+
+                    <div className="pt-2 border-t border-emerald-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600">
+                      <span className="inline-flex items-start gap-1.5 leading-snug">
+                        <Info size={13} className="text-emerald-700 shrink-0 mt-0.5" />
+                        <span>
+                          Direct online admission is currently open <strong className="text-slate-900">exclusively for Nursery</strong> (recommended age: 3+ years as of 31 March 2027).
+                        </span>
+                      </span>
+                      <a
+                        href={SCAT_REGISTRATION_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:text-indigo-900 whitespace-nowrap shrink-0"
+                      >
+                        <span>Other classes? SCAT 2026</span>
+                        <ArrowUpRight size={12} />
+                      </a>
                     </div>
                   </div>
+                ) : (
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-900 block">
+                        Select Class / Grade Applying For <span className="text-rose-500">*</span>
+                      </label>
+                      <span className="text-[11px] font-medium text-slate-500 hidden sm:inline">
+                        Session 2027–2028
+                      </span>
+                    </div>
 
-                  <p className="text-[11px] text-slate-500 leading-normal">
-                    Admissions currently open for Academic Session 2027-2028. Select your child&apos;s prospective grade.
-                  </p>
-                </div>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <GraduationCap size={18} />
+                      </div>
+                      <select
+                        value={formData.applying_for_class_id}
+                        onChange={(e) => updateField("applying_for_class_id", e.target.value)}
+                        className="w-full h-11 sm:h-12 pl-10 pr-9 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition-colors cursor-pointer appearance-none shadow-2xs"
+                      >
+                        {groupedClasses.map((group) => (
+                          <optgroup
+                            key={group.label}
+                            label={group.label}
+                            className="font-bold text-slate-700 bg-slate-100"
+                          >
+                            {group.classes.map((cls) => (
+                              <option
+                                key={cls.id}
+                                value={cls.id}
+                                className="font-medium text-slate-900 bg-white py-1"
+                              >
+                                {cls.name} • Session 2027-2028
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-500">
+                        <ChevronDown size={16} />
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 leading-normal">
+                      Admissions currently open for Academic Session 2027-2028. Select your child&apos;s prospective grade.
+                    </p>
+                  </div>
+                )}
 
                 {/* First Name & Last Name */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
@@ -549,9 +630,15 @@ export default function AdmissionWizard({ onSuccess }) {
                     <input
                       type="date"
                       value={formData.date_of_birth}
+                      max={new Date().toISOString().split("T")[0]}
                       onChange={(e) => updateField("date_of_birth", e.target.value)}
                       className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-colors"
                     />
+                    {NURSERY_ONLY_MODE && (
+                      <p className="text-[10px] text-slate-500 mt-1">
+                        Recommended for Nursery: 3+ years as of 31 March 2027.
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -846,55 +933,75 @@ export default function AdmissionWizard({ onSuccess }) {
             {/* STEP 4: ACADEMIC & FACILITIES */}
             {currentStep === 4 && (
               <div className="space-y-4 sm:space-y-5">
-                {/* Previous School Record */}
-                <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                  <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
-                    Previous School Record (Optional)
-                  </span>
-                  <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      Previous School Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Name of previous school (if applicable)"
-                      value={formData.prev_school_name}
-                      onChange={(e) => updateField("prev_school_name", e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-slate-900"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Previous School / Playgroup Record */}
+                {NURSERY_ONLY_MODE ? (
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+                      Playgroup / Pre-School Attended (Optional)
+                    </span>
                     <div>
                       <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Last Class Completed
+                        Playgroup / Anganwadi / Pre-School Name (leave blank if first time)
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. Class 7 / UKG"
-                        value={formData.prev_class}
-                        onChange={(e) => updateField("prev_class", e.target.value)}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        Percentage / Grade
-                      </label>
-                      <input
-                        type="number"
-                        placeholder="e.g. 88.5"
-                        value={formData.prev_score_percentage}
-                        onChange={(e) => updateField("prev_score_percentage", e.target.value)}
+                        placeholder="e.g. Little Stars Playgroup (optional)"
+                        value={formData.prev_school_name}
+                        onChange={(e) => updateField("prev_school_name", e.target.value)}
                         className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-slate-900"
                       />
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+                      Previous School Record (Optional)
+                    </span>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-700 block mb-1">
+                        Previous School Name
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Name of previous school (if applicable)"
+                        value={formData.prev_school_name}
+                        onChange={(e) => updateField("prev_school_name", e.target.value)}
+                        className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-slate-900"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-slate-700 block mb-1">
+                          Last Class Completed
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Class 7 / UKG"
+                          value={formData.prev_class}
+                          onChange={(e) => updateField("prev_class", e.target.value)}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-slate-700 block mb-1">
+                          Percentage / Grade
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="e.g. 88.5"
+                          value={formData.prev_score_percentage}
+                          onChange={(e) => updateField("prev_score_percentage", e.target.value)}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:border-slate-900"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Campus Facilities Opt-In */}
                 <div className="space-y-3">
                   <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
-                    Campus Facilities Required
+                    {NURSERY_ONLY_MODE ? "School Bus Transport (Optional)" : "Campus Facilities Required"}
                   </span>
 
                   {/* School Bus Transport */}
@@ -909,7 +1016,7 @@ export default function AdmissionWizard({ onSuccess }) {
                             School Bus Transport
                           </span>
                           <span className="text-[11px] text-slate-500">
-                            GPS-tracked bus routes covering Rupahi, Juria, Nagaon and nearby areas.
+                            GPS-tracked bus routes with female attendants covering Rupahi, Juria, Nagaon and nearby areas.
                           </span>
                         </div>
                       </div>
@@ -941,28 +1048,30 @@ export default function AdmissionWizard({ onSuccess }) {
                     )}
                   </div>
 
-                  {/* School Hostel */}
-                  <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-white flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                        <Home size={18} />
+                  {/* School Hostel (hidden in Nursery-only mode) */}
+                  {!NURSERY_ONLY_MODE && (
+                    <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-white flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                          <Home size={18} />
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-slate-900 block">
+                            Hostel Accommodation
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            Secure residential boarding facility with 24/7 warden supervision.
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-xs font-bold text-slate-900 block">
-                          Hostel Accommodation
-                        </span>
-                        <span className="text-[11px] text-slate-500">
-                          Secure residential boarding facility with 24/7 warden supervision.
-                        </span>
-                      </div>
+                      <input
+                        type="checkbox"
+                        checked={formData.requires_hostel}
+                        onChange={(e) => updateField("requires_hostel", e.target.checked)}
+                        className="w-5 h-5 accent-slate-900 rounded cursor-pointer"
+                      />
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={formData.requires_hostel}
-                      onChange={(e) => updateField("requires_hostel", e.target.checked)}
-                      className="w-5 h-5 accent-slate-900 rounded cursor-pointer"
-                    />
-                  </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1030,10 +1139,12 @@ export default function AdmissionWizard({ onSuccess }) {
                   <FileCheck2 size={18} className="text-slate-700 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="text-xs font-bold text-slate-900">
-                      Documents Required for Verification
+                      Documents Required for {NURSERY_ONLY_MODE ? "Nursery Desk Verification" : "Verification"}
                     </h4>
                     <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                      Please bring during school visit: (1) Student Birth Certificate, (2) Previous Year Report Card, (3) 4 Passport Photos, and (4) Transfer Certificate (Class 2 and above).
+                      {NURSERY_ONLY_MODE
+                        ? "Please bring during school visit: (1) Student Birth Certificate (Municipal / Panchayat), (2) 4 Passport-size Photos of Student + 1 each of Parents, and (3) Parent / Guardian Photo ID (Aadhaar / Voter ID)."
+                        : "Please bring during school visit: (1) Student Birth Certificate, (2) Previous Year Report Card, (3) 4 Passport Photos, and (4) Transfer Certificate (Class 2 and above)."}
                     </p>
                   </div>
                 </div>

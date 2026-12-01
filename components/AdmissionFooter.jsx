@@ -14,7 +14,14 @@ import {
   Home,
   CheckCircle2,
 } from "lucide-react";
-import { IS_ADMISSION_FORM_OPEN, SCAT_REGISTRATION_URL } from "@/lib/constants";
+import {
+  IS_ADMISSION_FORM_OPEN,
+  NURSERY_ONLY_MODE,
+  SCAT_REGISTRATION_URL,
+  SCHOOL_HELPLINE_DISPLAY,
+  SCHOOL_HELPLINE_SECONDARY,
+  SCHOOL_HELPLINE_TEL,
+} from "@/lib/constants";
 
 export default function AdmissionFooter() {
   const scrollToTop = () => {
@@ -149,7 +156,7 @@ export default function AdmissionFooter() {
                     onClick={scrollToTop}
                     className="text-slate-600 hover:text-slate-900 transition-colors cursor-pointer text-left"
                   >
-                    Apply Online (Step 1-5)
+                    {NURSERY_ONLY_MODE ? "Apply Online — Nursery (Step 1-5)" : "Apply Online (Step 1-5)"}
                   </button>
                 ) : (
                   <a
@@ -238,8 +245,8 @@ export default function AdmissionFooter() {
               </p>
               <p className="flex items-center gap-2">
                 <Phone size={14} className="text-slate-400 shrink-0" />
-                <a href="tel:+919854012345" className="hover:text-slate-900 transition-colors">
-                  +91 98540 12345 / 67890
+                <a href={SCHOOL_HELPLINE_TEL} className="hover:text-slate-900 transition-colors">
+                  {SCHOOL_HELPLINE_DISPLAY} / {SCHOOL_HELPLINE_SECONDARY}
                 </a>
               </p>
               <p className="flex items-center gap-2">

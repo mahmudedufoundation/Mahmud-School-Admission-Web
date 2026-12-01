@@ -14,45 +14,45 @@ import {
   ArrowUpRight,
   MapPin,
 } from "lucide-react";
-import { IS_ADMISSION_FORM_OPEN, SCAT_REGISTRATION_URL } from "@/lib/constants";
+import {
+  IS_ADMISSION_FORM_OPEN,
+  NURSERY_ONLY_MODE,
+  SCAT_REGISTRATION_URL,
+} from "@/lib/constants";
 
 const FAQ_ITEMS = [
   {
-    q: "Why is Mahmud International School considered the best English medium school in Rupahi, Nagaon?",
-    a: "Mahmud International School (MIS Rupahi) leads education in the region by combining CBSE-aligned English medium academics, state-of-the-art smart digital classrooms, high faculty-student ratios, comprehensive STEM and computer labs, safe GPS bus transport covering Rupahi and surrounding areas, and disciplined on-campus boarding facilities.",
+    q: "Which classes are currently open for online admission (Session 2027–2028)?",
+    a: "Online admission on admission.misrupahi.com is currently open exclusively for Nursery (Session 2027–2028). Admissions for higher classes / scholarship seats are handled via SCAT 2026 registration on www.misrupahi.com/scat or will be announced shortly.",
   },
   {
-    q: "What is the online admission procedure for Session 2027-2028?",
-    a: "Applying takes only 3 minutes: (1) Select the target class and fill student details, (2) Provide father and mother contact information, (3) Enter your residential address, (4) Choose facility options like school bus transport and hostel boarding, and (5) Submit to receive an instant digital receipt slip with an application reference number (MIS-ADM-2027-XXXX).",
+    q: "What is the online Nursery admission procedure for Session 2027–2028?",
+    a: "Applying takes under 3 minutes: (1) Fill Nursery student details & Date of Birth, (2) Provide father and mother contact details, (3) Enter residential address, (4) Choose optional GPS school bus transport, and (5) Submit to download your official digital receipt slip with an application number (MIS-ADM-2027-XXXX).",
   },
   {
-    q: "What is the minimum age criterion for Nursery and Class 1 in Rupahi?",
-    a: "As per National Education Policy (NEP) and standard schooling norms, as of March 31, 2027: Nursery requires minimum 3+ years, LKG 4+ years, UKG 5+ years, and Class 1 requires minimum 6 years of age.",
+    q: "What is the minimum age criterion for Nursery admission in Rupahi?",
+    a: "As per National Education Policy (NEP) guidelines, a child applying for Nursery should ideally be 3+ years of age as of March 31, 2027. Final age verification is done using the original Birth Certificate at the school desk.",
   },
   {
     q: "Which areas in Rupahi, Juria, Batadrava, and Nagaon are covered by school buses?",
-    a: "Our GPS-tracked bus fleet covers extensive daily pickup routes across Rupahi town, Rupahihat, Juria, Batadrava, Dhing gate, Alitangani, Samaguri, Nagaon town, and surrounding rural neighborhoods with vetted drivers and attendants.",
+    a: "Our GPS-tracked bus fleet covers extensive daily pickup routes across Rupahi town, Rupahihat, Juria, Batadrava, Dhing gate, Alitangani, Samaguri, Nagaon town, and surrounding neighborhoods with vetted drivers and female attendants for young Nursery children.",
   },
   {
-    q: "Is residential hostel accommodation available for outstation students in Rupahi?",
-    a: "Yes, Mahmud International School provides clean, safe, and air-conditioned residential boarding facilities with nutritious meal dining, 24/7 CCTV security, dedicated resident wardens, and supervised evening study hours for boys and girls.",
+    q: "What documents are required for Nursery desk verification?",
+    a: "After online submission, our admission desk will schedule a quick interaction and document verification. Please bring: (1) Student Birth Certificate (Municipal / Panchayat), (2) 4 recent passport-size photographs of the student + 1 each of parents, and (3) Parent / Guardian Photo ID (Aadhaar / Voter ID).",
   },
   {
-    q: "What documents will be requested during the offline document verification?",
-    a: "After online submission, our admission desk will schedule a quick document verification. Please keep ready: (1) Student Birth Certificate (Municipal/Panchayat), (2) Recent passport size photographs, (3) Parent/Guardian ID card, (4) Previous school Report Card & Transfer Certificate (for Class 2 and above).",
-  },
-  {
-    q: "How can I check the live status of my application after submission?",
-    a: "You can track your application anytime 24/7 by clicking the 'Track Status' button in the top navigation bar. Enter either your 16-character Application Number or the registered parent phone number.",
+    q: "How can I check the live status of my submitted Nursery application?",
+    a: "You can track your application anytime 24/7 by clicking the 'Track Status' button in the top navigation bar. Enter either your Application Number (MIS-ADM-2027-XXXX) or the registered parent mobile number.",
   },
 ];
 
 const ELIGIBILITY_DATA = [
-  { class: "Nursery", age: "3+ Years", timing: "08:30 AM - 12:30 PM", focus: "Play-based sensory learning, phonics & motor skills" },
-  { class: "LKG & UKG", age: "4+ & 5+ Years", timing: "08:30 AM - 01:30 PM", focus: "Foundational literacy, numeracy, creative arts" },
-  { class: "Class I - V", age: "6+ to 10 Years", timing: "08:30 AM - 02:45 PM", focus: "English medium core subjects, language mastery & science" },
-  { class: "Class VI - X", age: "11+ to 15 Years", timing: "08:30 AM - 03:15 PM", focus: "Advanced mathematics, sciences, computer coding & languages" },
-  { class: "Class XI - XII", age: "16+ Years", timing: "08:30 AM - 03:30 PM", focus: "Science (PCM/PCB), Commerce & Arts with integrated coaching" },
+  { class: "Nursery", age: "3+ Years", timing: "08:30 AM - 12:30 PM", focus: "Play-based sensory learning, phonics & motor skills", openNow: true },
+  { class: "LKG & UKG", age: "4+ & 5+ Years", timing: "08:30 AM - 01:30 PM", focus: "Foundational literacy, numeracy, creative arts", openNow: false },
+  { class: "Class I - V", age: "6+ to 10 Years", timing: "08:30 AM - 02:45 PM", focus: "English medium core subjects, language mastery & science", openNow: false },
+  { class: "Class VI - X", age: "11+ to 15 Years", timing: "08:30 AM - 03:15 PM", focus: "Advanced mathematics, sciences, computer coding & languages", openNow: false },
+  { class: "Class XI - XII", age: "16+ Years", timing: "08:30 AM - 03:30 PM", focus: "Science (PCM/PCB), Commerce & Arts with integrated coaching", openNow: false },
 ];
 
 export default function AdmissionFaqSection({ onScrollToForm }) {
@@ -97,7 +97,7 @@ export default function AdmissionFaqSection({ onScrollToForm }) {
                   onClick={onScrollToForm}
                   className="px-3.5 py-1.5 sm:px-4 sm:py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
-                  <span>Apply Now</span>
+                  <span>{NURSERY_ONLY_MODE ? "Apply for Nursery" : "Apply Now"}</span>
                   <ArrowRight size={13} />
                 </button>
               ) : (
@@ -122,11 +122,19 @@ export default function AdmissionFaqSection({ onScrollToForm }) {
                   <th className="py-2.5 px-3.5 sm:px-4">Min. Age (as of 31 March)</th>
                   <th className="py-2.5 px-3.5 sm:px-4">School Hours</th>
                   <th className="py-2.5 px-3.5 sm:px-4">Curriculum Focus</th>
+                  <th className="py-2.5 px-3.5 sm:px-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {ELIGIBILITY_DATA.map((row, i) => (
-                  <tr key={i} className="hover:bg-slate-50/80 transition-colors">
+                  <tr
+                    key={i}
+                    className={`transition-colors ${
+                      NURSERY_ONLY_MODE && row.openNow
+                        ? "bg-emerald-50/50 hover:bg-emerald-50/80"
+                        : "hover:bg-slate-50/80"
+                    }`}
+                  >
                     <td className="py-3 px-3.5 sm:px-4 font-bold text-slate-900">
                       {row.class}
                     </td>
@@ -138,6 +146,17 @@ export default function AdmissionFaqSection({ onScrollToForm }) {
                     </td>
                     <td className="py-3 px-3.5 sm:px-4 text-slate-600">
                       {row.focus}
+                    </td>
+                    <td className="py-3 px-3.5 sm:px-4 whitespace-nowrap">
+                      {!NURSERY_ONLY_MODE || row.openNow ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          Open Now
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                          Opening Soon
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}

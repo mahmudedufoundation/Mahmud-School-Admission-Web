@@ -1,8 +1,12 @@
 "use client";
 
 import React from "react";
-import { CheckCircle, Bus, Home, GraduationCap } from "lucide-react";
-import { IS_ADMISSION_FORM_OPEN } from "@/lib/constants";
+import { CheckCircle, Bus, Home, GraduationCap, Sparkles, ArrowUpRight } from "lucide-react";
+import {
+  IS_ADMISSION_FORM_OPEN,
+  NURSERY_ONLY_MODE,
+  SCAT_REGISTRATION_URL,
+} from "@/lib/constants";
 
 // Custom Handcrafted Academic Crest Emblem Icon (Replaces standard 3-star icon)
 function AcademicCrestIcon({ className = "w-4 h-4" }) {
@@ -79,7 +83,11 @@ export default function AdmissionHero({ onScrollToForm }) {
           <span className="text-amber-300 font-bold hidden sm:inline select-none">•</span>
 
           <span className="text-xs sm:text-[13px] text-slate-800 font-bold hidden sm:inline whitespace-nowrap">
-            {IS_ADMISSION_FORM_OPEN ? "Admissions Open" : "SCAT 2026 Exam"}
+            {IS_ADMISSION_FORM_OPEN
+              ? NURSERY_ONLY_MODE
+                ? "Nursery Admissions Open"
+                : "Admissions Open"
+              : "SCAT 2026 Exam"}
           </span>
 
           {/* Live Pulsing Status Pill */}
@@ -88,39 +96,76 @@ export default function AdmissionHero({ onScrollToForm }) {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80"></span>
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
             </span>
-            <span>{IS_ADMISSION_FORM_OPEN ? "Live" : "SCAT Live"}</span>
+            <span>
+              {IS_ADMISSION_FORM_OPEN
+                ? NURSERY_ONLY_MODE
+                  ? "Nursery Live"
+                  : "Live"
+                : "SCAT Live"}
+            </span>
           </span>
         </div>
 
         {/* Clean, Prestigious Heading */}
         <h1 className="text-lg sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-snug max-w-3xl mx-auto">
-          Online Student Admission Registration 2027–2028
+          {IS_ADMISSION_FORM_OPEN && NURSERY_ONLY_MODE
+            ? "Nursery Online Admission Registration 2027–2028"
+            : "Online Student Admission Registration 2027–2028"}
         </h1>
 
         {/* Subtitle */}
-        <p className="text-[11px] sm:text-sm md:text-[15px] text-slate-600 max-w-xl mx-auto mt-1.5 sm:mt-2.5 leading-relaxed font-normal">
-          Mahmud International School • English Medium • Nursery to Class XII • Rupahi, Nagaon (Assam)
+        <p className="text-[11px] sm:text-sm md:text-[15px] text-slate-600 max-w-2xl mx-auto mt-1.5 sm:mt-2.5 leading-relaxed font-normal">
+          {IS_ADMISSION_FORM_OPEN && NURSERY_ONLY_MODE
+            ? "Mahmud International School • English Medium • Admissions Open Exclusively for Nursery (Age 3+ Years) • Rupahi, Nagaon (Assam)"
+            : "Mahmud International School • English Medium • Nursery to Class XII • Rupahi, Nagaon (Assam)"}
         </p>
 
         {/* Key Highlights Micro-Badges */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 mt-2.5 sm:mt-4">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-[10px] sm:text-xs font-semibold text-slate-700">
-            <GraduationCap size={12} className="text-indigo-600 shrink-0" />
-            <span>Nursery to Class 12</span>
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/90 shadow-2xs text-[10px] sm:text-xs font-bold text-emerald-900">
+            <GraduationCap size={12} className="text-emerald-600 shrink-0" />
+            <span>
+              {IS_ADMISSION_FORM_OPEN && NURSERY_ONLY_MODE
+                ? "Nursery Only (Age 3+ Yrs)"
+                : "Nursery to Class 12"}
+            </span>
           </div>
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-[10px] sm:text-xs font-semibold text-slate-700">
             <Bus size={12} className="text-amber-600 shrink-0" />
             <span>GPS Bus Transport</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-[10px] sm:text-xs font-semibold text-slate-700">
-            <Home size={12} className="text-blue-600 shrink-0" />
-            <span>Boarding Hostel</span>
-          </div>
+          {!(IS_ADMISSION_FORM_OPEN && NURSERY_ONLY_MODE) ? (
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-[10px] sm:text-xs font-semibold text-slate-700">
+              <Home size={12} className="text-blue-600 shrink-0" />
+              <span>Boarding Hostel</span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-[10px] sm:text-xs font-semibold text-slate-700">
+              <Sparkles size={12} className="text-indigo-600 shrink-0" />
+              <span>Play-Based Foundational Care</span>
+            </div>
+          )}
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs text-[10px] sm:text-xs font-semibold text-slate-700">
             <CheckCircle size={12} className="text-emerald-600 shrink-0" />
             <span>Instant Digital Slip</span>
           </div>
         </div>
+
+        {/* Higher Classes / SCAT Cross-Link Notice */}
+        {IS_ADMISSION_FORM_OPEN && NURSERY_ONLY_MODE && (
+          <div className="mt-3 sm:mt-4 inline-flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-[11px] sm:text-xs text-amber-950">
+            <span>Applying for higher classes or SCAT 2026 Scholarship Exam?</span>
+            <a
+              href={SCAT_REGISTRATION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 font-bold text-indigo-700 hover:text-indigo-900 underline underline-offset-2"
+            >
+              <span>Register on misrupahi.com/scat</span>
+              <ArrowUpRight size={12} />
+            </a>
+          </div>
+        )}
       </div>
     </section>
   );

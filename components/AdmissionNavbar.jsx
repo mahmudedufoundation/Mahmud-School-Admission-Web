@@ -15,7 +15,13 @@ import {
   FileText,
   Shield,
 } from "lucide-react";
-import { IS_ADMISSION_FORM_OPEN, SCAT_REGISTRATION_URL } from "@/lib/constants";
+import {
+  IS_ADMISSION_FORM_OPEN,
+  NURSERY_ONLY_MODE,
+  SCAT_REGISTRATION_URL,
+  SCHOOL_HELPLINE_DISPLAY,
+  SCHOOL_HELPLINE_TEL,
+} from "@/lib/constants";
 
 export default function AdmissionNavbar({ onOpenTracker, onScrollToForm }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -58,7 +64,9 @@ export default function AdmissionNavbar({ onOpenTracker, onScrollToForm }) {
               Mahmud International School
             </span>
             <span className="text-[10px] sm:text-xs text-slate-500 font-medium whitespace-nowrap block leading-none mt-0.5">
-              Online Admission • Session 2027–2028
+              {IS_ADMISSION_FORM_OPEN && NURSERY_ONLY_MODE
+                ? "Nursery Admission • Session 2027–2028"
+                : "Online Admission • Session 2027–2028"}
             </span>
           </div>
         </Link>
@@ -118,7 +126,7 @@ export default function AdmissionNavbar({ onOpenTracker, onScrollToForm }) {
               onClick={handleApplyClick}
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
             >
-              <span>Apply Now</span>
+              <span>{NURSERY_ONLY_MODE ? "Apply for Nursery" : "Apply Now"}</span>
               <ArrowRight size={13} />
             </button>
           ) : (
@@ -201,11 +209,11 @@ export default function AdmissionNavbar({ onOpenTracker, onScrollToForm }) {
 
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
             <a
-              href="tel:+919854012345"
+              href={SCHOOL_HELPLINE_TEL}
               className="flex items-center gap-1.5 text-slate-600 font-semibold p-2 hover:text-slate-900 transition-colors"
             >
               <Phone size={13} className="text-emerald-600" />
-              <span>Helpline: +91 98540 12345</span>
+              <span>Helpline: {SCHOOL_HELPLINE_DISPLAY}</span>
             </a>
 
             {IS_ADMISSION_FORM_OPEN ? (
@@ -214,7 +222,7 @@ export default function AdmissionNavbar({ onOpenTracker, onScrollToForm }) {
                 onClick={handleApplyClick}
                 className="px-3.5 py-1.5 bg-slate-900 text-white rounded-lg font-semibold shadow-2xs hover:bg-slate-800 transition-colors"
               >
-                Start Form
+                {NURSERY_ONLY_MODE ? "Apply Nursery" : "Start Form"}
               </button>
             ) : (
               <a

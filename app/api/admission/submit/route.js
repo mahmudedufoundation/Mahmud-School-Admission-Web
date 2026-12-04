@@ -27,32 +27,51 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
-function sanitizeDocuments(rawDocs) {
-  if (!Array.isArray(rawDocs)) return [];
+function sanitizeDocuments(rawDocs, studentAadhaarDigits) {
   const allowedTypes = new Set(["student_photo", "birth_certificate", "aadhaar_card"]);
   const prefix = `admissions/${ACTIVE_SESSION_NAME}/`;
 
-  return rawDocs
-    .filter(
-      (doc) =>
-        doc &&
-        typeof doc === "object" &&
-        allowedTypes.has(doc.type) &&
-        typeof doc.path === "string" &&
-        doc.path.startsWith(prefix) &&
-        !doc.path.includes("..")
-    )
-    .slice(0, 5)
-    .map((doc) => ({
-      type: doc.type,
-      label: cleanText(doc.label || doc.type, 50),
-      bucket: "documents",
-      path: doc.path,
-      mime_type: cleanText(doc.mime_type || "", 50),
-      size_bytes: Number(doc.size_bytes) || 0,
-      original_name: cleanText(doc.original_name || "", 80),
-      uploaded_at: doc.uploaded_at || new Date().toISOString(),
-    }));
+  const cleaned = Array.isArray(rawDocs)
+    ? rawDocs
+        .filter(
+          (doc) =>
+            doc &&
+            typeof doc === "object" &&
+            allowedTypes.has(doc.type) &&
+            typeof doc.path === "string" &&
+            doc.path.startsWith(prefix) &&
+            !doc.path.includes("..")
+        )
+        .slice(0, 5)
+        .map((doc) => ({
+          type: doc.type,
+          label: cleanText(doc.label || doc.type, 50),
+          bucket: "documents",
+          path: doc.path,
+          mime_type: cleanText(doc.mime_type || "", 50),
+          size_bytes: Number(doc.size_bytes) || 0,
+          original_name: cleanText(doc.original_name || "", 80),
+          uploaded_at: doc.uploaded_at || new Date().toISOString(),
+          ...(doc.type === "aadhaar_card" && studentAadhaarDigits
+            ? { aadhaar_number: studentAadhaarDigits }
+            : {}),
+        }))
+    : [];
+
+  // Preserve Student Aadhaar Number in documents JSONB even if Aadhaar image wasn't uploaded
+  if (
+    studentAadhaarDigits &&
+    !cleaned.some((d) => d.type === "aadhaar_card" && d.aadhaar_number)
+  ) {
+    cleaned.push({
+      type: "student_aadhaar_number",
+      label: "Student Aadhaar Number",
+      aadhaar_number: studentAadhaarDigits,
+      recorded_at: new Date().toISOString(),
+    });
+  }
+
+  return cleaned;
 }
 
 export async function POST(request) {
@@ -84,7 +103,7 @@ export async function POST(request) {
 
     const body = await request.json();
 
-    // Anti-bot honeypot trap (hidden field humans never touch)
+    // Anti-bot honeypot trap
     if (body.website_url && String(body.website_url).trim().length > 0) {
       return NextResponse.json(
         { error: "Invalid form submission detected." },
@@ -101,6 +120,16 @@ export async function POST(request) {
     const blood_group = cleanText(body.blood_group, 10) || null;
     const category = cleanText(body.category, 20) || "General";
     const applying_for_class_id = cleanText(body.applying_for_class_id, 60);
+
+    // Student Aadhaar Number (12 digits, optional if child doesn't have one yet, strictly 12 digits if provided)
+    const rawAadhaar = String(body.student_aadhaar_number || "").replace(/\D/g, "");
+    if (rawAadhaar.length > 0 && !/^\d{12}$/.test(rawAadhaar)) {
+      return NextResponse.json(
+        { error: "Student Aadhaar Number must be exactly 12 digits." },
+        { status: 400 }
+      );
+    }
+    const student_aadhaar_number = rawAadhaar || null;
 
     const father_name = cleanText(body.father_name, 80);
     const father_phone = cleanText(body.father_phone, 20);
@@ -126,11 +155,11 @@ export async function POST(request) {
     const transport_pickup_location = cleanText(body.transport_pickup_location, 120);
     const requires_hostel = !!body.requires_hostel;
 
-    const safeDocuments = sanitizeDocuments(body.documents);
+    const safeDocuments = sanitizeDocuments(body.documents, student_aadhaar_number);
     const photoDoc = safeDocuments.find((d) => d.type === "student_photo");
     const safePhotoPath = photoDoc ? photoDoc.path : null;
 
-    // Basic required field validation
+    // Required field validation
     if (!first_name || !last_name || !date_of_birth || !gender || !applying_for_class_id) {
       return NextResponse.json(
         { error: "Student name, date of birth, gender, and wing selection are required." },
@@ -142,9 +171,25 @@ export async function POST(request) {
       return NextResponse.json({ error: "Please select a valid gender." }, { status: 400 });
     }
 
-    if (!isValidEmail(father_email) || !isValidEmail(mother_email)) {
+    if (!isValidEmail(father_email)) {
       return NextResponse.json(
-        { error: "Please enter a valid email address or leave email blank." },
+        { error: "Please enter a valid Father's email address or leave it blank." },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidEmail(mother_email)) {
+      return NextResponse.json(
+        { error: "Please enter a valid Mother's email address or leave it blank." },
+        { status: 400 }
+      );
+    }
+
+    // Validate Mother's phone if provided
+    const motherDigits = mother_phone.replace(/\D/g, "");
+    if (motherDigits.length > 0 && (motherDigits.length < 10 || !/^[6-9]\d{9}$/.test(motherDigits.slice(-10)))) {
+      return NextResponse.json(
+        { error: "Mother's mobile number must be a valid 10-digit Indian mobile number." },
         { status: 400 }
       );
     }
@@ -174,7 +219,7 @@ export async function POST(request) {
       );
     }
 
-    // 2. Strict DOB validation (format YYYY-MM-DD + realistic age range 2–15 years as of Mar 31, 2027)
+    // 2. Strict DOB validation
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth)) {
       return NextResponse.json(
         { error: "Please select a complete Day, Month, and Year for Date of Birth." },
@@ -197,7 +242,7 @@ export async function POST(request) {
       );
     }
 
-    // 3. Validate 10-digit Indian mobile number & 6-digit PIN code
+    // 3. Validate primary 10-digit Indian mobile & 6-digit PIN
     const primaryPhoneDigits = String(
       father_phone || mother_phone || guardian_phone || ""
     ).replace(/\D/g, "");
@@ -276,6 +321,7 @@ export async function POST(request) {
     const isPrePrimary = !!targetClass.is_pre_primary;
 
     // 6. Insert into admission_applications
+    // Supports optional student_aadhaar_number column gracefully while always saving it in documents JSONB
     const basePayload = {
       school_id: DEFAULT_SCHOOL_ID,
       academic_session_id: targetSessionId,
@@ -286,7 +332,7 @@ export async function POST(request) {
       gender,
       blood_group,
       nationality: "Indian",
-      religion: "Islam", // Fixed per school policy
+      religion: "Islam",
       category,
       photo_url: safePhotoPath,
       father_name: father_name || null,
@@ -313,16 +359,18 @@ export async function POST(request) {
       requires_hostel: isPrePrimary ? false : requires_hostel,
       documents: safeDocuments,
       status: "submitted",
+      ...(student_aadhaar_number ? { student_aadhaar_number } : {}),
     };
 
     let inserted = null;
     let insertError = null;
+    let payloadToUse = { ...basePayload };
 
     for (let attempt = 0; attempt < 5; attempt++) {
       const appNumber = generateApplicationNumber();
       const res = await supabase
         .from("admission_applications")
-        .insert({ ...basePayload, application_number: appNumber })
+        .insert({ ...payloadToUse, application_number: appNumber })
         .select("id, application_number, created_at")
         .single();
 
@@ -330,6 +378,17 @@ export async function POST(request) {
         inserted = res.data;
         insertError = null;
         break;
+      }
+
+      // If standalone student_aadhaar_number column doesn't exist yet in DB, fall back seamlessly (still stored in documents JSONB!)
+      if (
+        payloadToUse.student_aadhaar_number !== undefined &&
+        (res.error.code === "PGRST204" ||
+          res.error.code === "42703" ||
+          String(res.error.message || "").includes("student_aadhaar_number"))
+      ) {
+        delete payloadToUse.student_aadhaar_number;
+        continue;
       }
 
       insertError = res.error;

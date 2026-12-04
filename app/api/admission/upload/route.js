@@ -18,7 +18,7 @@ const ALLOWED_DOC_TYPES = {
     allowPdf: true,
   },
   aadhaar_card: {
-    label: "Aadhaar Card",
+    label: "Student Aadhaar Card",
     maxBytes: 3 * 1024 * 1024, // 3 MB
     allowPdf: true,
   },

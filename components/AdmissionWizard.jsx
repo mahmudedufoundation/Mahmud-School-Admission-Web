@@ -56,6 +56,14 @@ const DOCUMENT_SLOTS = [
     isPhoto: true,
   },
   {
+    type: "aadhaar_card",
+    label: "Student's Aadhaar Card Image",
+    hint: "JPG / PNG / PDF · Max 3 MB",
+    accept: "image/jpeg,image/png,image/webp,application/pdf",
+    maxBytes: 3 * 1024 * 1024,
+    isPhoto: false,
+  },
+  {
     type: "birth_certificate",
     label: "Birth Certificate (DOB Proof)",
     hint: "JPG / PNG / PDF · Max 3 MB",
@@ -63,15 +71,12 @@ const DOCUMENT_SLOTS = [
     maxBytes: 3 * 1024 * 1024,
     isPhoto: false,
   },
-  {
-    type: "aadhaar_card",
-    label: "Aadhaar Card (Child or Parent)",
-    hint: "JPG / PNG / PDF · Max 3 MB",
-    accept: "image/jpeg,image/png,image/webp,application/pdf",
-    maxBytes: 3 * 1024 * 1024,
-    isPhoto: false,
-  },
 ];
+
+function formatAadhaarDisplay(val = "") {
+  const digits = String(val).replace(/\D/g, "").slice(0, 12);
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
 
 const STEP_META = [
   { id: 1, shortTitle: "Child", title: "Wing & Child", subtitle: "Wing, DOB & category" },
@@ -142,6 +147,7 @@ export default function AdmissionWizard({ onSuccess }) {
     blood_group: "",
     category: "General",
     religion: "Islam",
+    student_aadhaar_number: "",
 
     father_name: "",
     father_phone: "",
@@ -394,28 +400,42 @@ export default function AdmissionWizard({ onSuccess }) {
       if (!formData.category) {
         return "Please select a category.";
       }
+      const aadhaarDigits = String(formData.student_aadhaar_number || "").replace(/\D/g, "");
+      if (aadhaarDigits.length > 0 && aadhaarDigits.length !== 12) {
+        return "Student Aadhaar Card Number must be exactly 12 digits (or leave blank if not issued yet).";
+      }
       return null;
     }
 
     if (stepNumber === 2) {
-      if (
-        !formData.father_name.trim() &&
-        !formData.mother_name.trim() &&
-        !formData.guardian_name.trim()
-      ) {
-        return "Please enter father's, mother's, or guardian's full name.";
+      if (!formData.father_name.trim()) {
+        return "Please enter Father's full name.";
       }
-      const primaryPhone =
-        formData.father_phone || formData.mother_phone || formData.guardian_phone;
-      const digits = String(primaryPhone || "").replace(/\D/g, "");
-      if (digits.length < 10 || !/^[6-9]\d{9}$/.test(digits.slice(-10))) {
-        return "Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9).";
+      const fatherDigits = String(formData.father_phone || "").replace(/\D/g, "");
+      if (fatherDigits.length < 10 || !/^[6-9]\d{9}$/.test(fatherDigits.slice(-10))) {
+        return "Please enter a valid 10-digit Father's mobile number (starting with 6, 7, 8, or 9).";
       }
       if (
         formData.father_email.trim() &&
         !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.father_email.trim())
       ) {
-        return "Please enter a valid email address or leave the email box blank.";
+        return "Please enter a valid Father's email address or leave it blank.";
+      }
+      if (!formData.mother_name.trim()) {
+        return "Please enter Mother's full name.";
+      }
+      const motherDigits = String(formData.mother_phone || "").replace(/\D/g, "");
+      if (
+        motherDigits.length > 0 &&
+        (motherDigits.length < 10 || !/^[6-9]\d{9}$/.test(motherDigits.slice(-10)))
+      ) {
+        return "Mother's mobile number must be a valid 10-digit Indian mobile number.";
+      }
+      if (
+        formData.mother_email.trim() &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.mother_email.trim())
+      ) {
+        return "Please enter a valid Mother's email address or leave it blank.";
       }
       if (!formData.address.trim()) {
         return "Please enter your village, locality, or street address.";
@@ -970,6 +990,29 @@ export default function AdmissionWizard({ onSuccess }) {
                   </div>
                 </div>
 
+                {/* Student Aadhaar Card Number */}
+                <div>
+                  <label htmlFor="student_aadhaar_number" className={labelBase}>
+                    Student&apos;s Aadhaar Card Number{" "}
+                    <span className="text-[#52555E] font-normal">(12 digits · Optional if not issued yet)</span>
+                  </label>
+                  <input
+                    id="student_aadhaar_number"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={14}
+                    placeholder="XXXX XXXX XXXX"
+                    value={formatAadhaarDisplay(formData.student_aadhaar_number)}
+                    onChange={(e) =>
+                      updateField(
+                        "student_aadhaar_number",
+                        e.target.value.replace(/\D/g, "").slice(0, 12)
+                      )
+                    }
+                    className={`${inputBase} font-mono tracking-wider`}
+                  />
+                </div>
+
                 <p className="text-xs text-[#52555E] pt-0.5">
                   Religion: <strong className="text-[#1F2024]">Islam</strong> · Practicing Islamic &amp; Modern Education Model
                 </p>
@@ -982,86 +1025,152 @@ export default function AdmissionWizard({ onSuccess }) {
               ========================================================== */}
           {currentStep === 2 && (
             <div className="space-y-6">
-              {/* 2A. Parent Details */}
+              {/* 2A. Father & Mother Details */}
               <div className="space-y-4">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-[#1F2024]">
-                    1. Parent Contact Details
+                    1. Parents&apos; Details
                   </h2>
                   <p className="text-xs sm:text-[13px] text-[#52555E] mt-0.5">
-                    Admission updates and verification dates will be sent to this mobile number.
+                    Enter Father&apos;s and Mother&apos;s information. Admission updates will be sent to the mobile number.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="father_name" className={labelBase}>
-                      Father&apos;s Full Name <span className="text-[#6D1D3A]">*</span>
-                    </label>
-                    <input
-                      id="father_name"
-                      type="text"
-                      placeholder="Enter father's full name"
-                      value={formData.father_name}
-                      onChange={(e) => updateField("father_name", e.target.value)}
-                      className={inputBase}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="father_phone" className={labelBase}>
-                      Mobile Number (WhatsApp / Call){" "}
-                      <span className="text-[#6D1D3A]">*</span>
-                    </label>
-                    <input
-                      id="father_phone"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      placeholder="10-digit mobile number"
-                      value={formData.father_phone}
-                      onChange={(e) =>
-                        updateField("father_phone", e.target.value.replace(/\D/g, "").slice(0, 10))
-                      }
-                      className={inputBase}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="mother_name" className={labelBase}>
-                      Mother&apos;s Full Name{" "}
-                      <span className="text-[#52555E] font-normal">(Optional)</span>
-                    </label>
-                    <input
-                      id="mother_name"
-                      type="text"
-                      placeholder="Enter mother's full name"
-                      value={formData.mother_name}
-                      onChange={(e) => updateField("mother_name", e.target.value)}
-                      className={inputBase}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="mother_phone" className={labelBase}>
-                      Alternate Mobile{" "}
-                      <span className="text-[#52555E] font-normal">(Optional)</span>
-                    </label>
-                    <input
-                      id="mother_phone"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      placeholder="Optional 10-digit number"
-                      value={formData.mother_phone}
-                      onChange={(e) =>
-                        updateField("mother_phone", e.target.value.replace(/\D/g, "").slice(0, 10))
-                      }
-                      className={inputBase}
-                    />
+                {/* Father's Details Box */}
+                <div className="p-4 rounded-lg bg-[#FAF7F2] border border-[#EAE2D3] space-y-3.5">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6D1D3A]">
+                    Father&apos;s Information
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="father_name" className={labelBase}>
+                        Father&apos;s Full Name <span className="text-[#6D1D3A]">*</span>
+                      </label>
+                      <input
+                        id="father_name"
+                        type="text"
+                        placeholder="Enter father's full name"
+                        value={formData.father_name}
+                        onChange={(e) => updateField("father_name", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="father_phone" className={labelBase}>
+                        Father&apos;s Phone (WhatsApp / Call){" "}
+                        <span className="text-[#6D1D3A]">*</span>
+                      </label>
+                      <input
+                        id="father_phone"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder="10-digit mobile number"
+                        value={formData.father_phone}
+                        onChange={(e) =>
+                          updateField("father_phone", e.target.value.replace(/\D/g, "").slice(0, 10))
+                        }
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="father_occupation" className={labelBase}>
+                        Father&apos;s Occupation
+                      </label>
+                      <input
+                        id="father_occupation"
+                        type="text"
+                        placeholder="e.g. Business / Teacher / Service"
+                        value={formData.father_occupation}
+                        onChange={(e) => updateField("father_occupation", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="father_email" className={labelBase}>
+                        Father&apos;s Email{" "}
+                        <span className="text-[#52555E] font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        id="father_email"
+                        type="email"
+                        placeholder="example@gmail.com"
+                        value={formData.father_email}
+                        onChange={(e) => updateField("father_email", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
                   </div>
                 </div>
 
+                {/* Mother's Details Box */}
+                <div className="p-4 rounded-lg bg-[#FAF7F2] border border-[#EAE2D3] space-y-3.5">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2F3B59]">
+                    Mother&apos;s Information
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="mother_name" className={labelBase}>
+                        Mother&apos;s Full Name <span className="text-[#6D1D3A]">*</span>
+                      </label>
+                      <input
+                        id="mother_name"
+                        type="text"
+                        placeholder="Enter mother's full name"
+                        value={formData.mother_name}
+                        onChange={(e) => updateField("mother_name", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="mother_phone" className={labelBase}>
+                        Mother&apos;s Phone{" "}
+                        <span className="text-[#52555E] font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        id="mother_phone"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder="10-digit mobile number"
+                        value={formData.mother_phone}
+                        onChange={(e) =>
+                          updateField("mother_phone", e.target.value.replace(/\D/g, "").slice(0, 10))
+                        }
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="mother_occupation" className={labelBase}>
+                        Mother&apos;s Occupation
+                      </label>
+                      <input
+                        id="mother_occupation"
+                        type="text"
+                        placeholder="e.g. Homemaker / Teacher / Service"
+                        value={formData.mother_occupation}
+                        onChange={(e) => updateField("mother_occupation", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="mother_email" className={labelBase}>
+                        Mother&apos;s Email{" "}
+                        <span className="text-[#52555E] font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        id="mother_email"
+                        type="email"
+                        placeholder="example@gmail.com"
+                        value={formData.mother_email}
+                        onChange={(e) => updateField("mother_email", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Optional Local Guardian Toggle */}
                 <div>
                   <button
                     type="button"
@@ -1070,40 +1179,14 @@ export default function AdmissionWizard({ onSuccess }) {
                   >
                     <span>
                       {showOptionalParent
-                        ? "Hide email, occupation & guardian details"
-                        : "Add email, occupation, or local guardian (Optional)"}
+                        ? "Hide local guardian details"
+                        : "Add local guardian (Optional — only if different from parents)"}
                     </span>
                     {showOptionalParent ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
 
                   {showOptionalParent && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3 p-4 rounded-lg bg-[#FAF7F2] border border-[#EAE2D3]">
-                      <div>
-                        <label htmlFor="father_occupation" className={labelBase}>
-                          Father&apos;s Occupation
-                        </label>
-                        <input
-                          id="father_occupation"
-                          type="text"
-                          placeholder="e.g. Business / Teacher / Service"
-                          value={formData.father_occupation}
-                          onChange={(e) => updateField("father_occupation", e.target.value)}
-                          className={inputBase}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="father_email" className={labelBase}>
-                          Parent Email Address
-                        </label>
-                        <input
-                          id="father_email"
-                          type="email"
-                          placeholder="example@gmail.com"
-                          value={formData.father_email}
-                          onChange={(e) => updateField("father_email", e.target.value)}
-                          className={inputBase}
-                        />
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2.5 p-4 rounded-lg bg-[#FAF7F2] border border-[#EAE2D3]">
                       <div>
                         <label htmlFor="guardian_name" className={labelBase}>
                           Local Guardian Name
@@ -1111,7 +1194,7 @@ export default function AdmissionWizard({ onSuccess }) {
                         <input
                           id="guardian_name"
                           type="text"
-                          placeholder="If different from parents"
+                          placeholder="Guardian full name"
                           value={formData.guardian_name}
                           onChange={(e) => updateField("guardian_name", e.target.value)}
                           className={inputBase}
@@ -1505,11 +1588,21 @@ export default function AdmissionWizard({ onSuccess }) {
                       {formData.blood_group || "Not Provided"}
                     </span>
                   </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-[11px] text-[#52555E] block">
+                      Student&apos;s Aadhaar Number
+                    </span>
+                    <span className="font-semibold text-[#1F2024] font-mono">
+                      {formData.student_aadhaar_number
+                        ? formatAadhaarDisplay(formData.student_aadhaar_number)
+                        : "Not Provided"}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="px-4 py-3 bg-[#FAF7F2] flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#2F3B59]">
-                    Parent, Address &amp; Documents
+                    Parents, Address &amp; Documents
                   </span>
                   <button
                     type="button"
@@ -1525,23 +1618,31 @@ export default function AdmissionWizard({ onSuccess }) {
 
                 <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[#FFFDF8]">
                   <div>
-                    <span className="text-[11px] text-[#52555E] block">Father / Parent Name</span>
-                    <span className="font-bold text-[#1F2024]">
-                      {formData.father_name || formData.mother_name || formData.guardian_name}
+                    <span className="text-[11px] text-[#52555E] block">Father&apos;s Details</span>
+                    <span className="font-bold text-[#1F2024] block">
+                      {formData.father_name}
                     </span>
+                    <span className="text-xs text-[#52555E] block">
+                      {formData.father_phone}
+                      {formData.father_occupation ? ` · ${formData.father_occupation}` : ""}
+                    </span>
+                    {formData.father_email && (
+                      <span className="text-xs text-[#52555E] block">{formData.father_email}</span>
+                    )}
                   </div>
                   <div>
-                    <span className="text-[11px] text-[#52555E] block">Mobile Number</span>
-                    <span className="font-bold text-[#1F2024]">
-                      {formData.father_phone || formData.mother_phone || formData.guardian_phone}
+                    <span className="text-[11px] text-[#52555E] block">Mother&apos;s Details</span>
+                    <span className="font-bold text-[#1F2024] block">
+                      {formData.mother_name}
                     </span>
+                    <span className="text-xs text-[#52555E] block">
+                      {formData.mother_phone || "Phone not provided"}
+                      {formData.mother_occupation ? ` · ${formData.mother_occupation}` : ""}
+                    </span>
+                    {formData.mother_email && (
+                      <span className="text-xs text-[#52555E] block">{formData.mother_email}</span>
+                    )}
                   </div>
-                  {formData.father_email && (
-                    <div className="sm:col-span-2">
-                      <span className="text-[11px] text-[#52555E] block">Parent Email</span>
-                      <span className="font-semibold text-[#1F2024]">{formData.father_email}</span>
-                    </div>
-                  )}
                   <div className="sm:col-span-2">
                     <span className="text-[11px] text-[#52555E] block">Home Address</span>
                     <span className="font-semibold text-[#1F2024]">

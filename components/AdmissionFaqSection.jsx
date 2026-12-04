@@ -1,285 +1,248 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  HelpCircle,
-  ChevronDown,
-  BookOpen,
-  Bus,
-  Home,
-  FileCheck2,
-  ShieldCheck,
-  GraduationCap,
-  ArrowRight,
-  ArrowUpRight,
-  MapPin,
-} from "lucide-react";
+import { ChevronDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   IS_ADMISSION_FORM_OPEN,
-  NURSERY_ONLY_MODE,
+  EARLY_WINGS_ONLY_MODE,
   SCAT_REGISTRATION_URL,
+  ACADEMIC_WING_MATRIX,
 } from "@/lib/constants";
 
 const FAQ_ITEMS = [
   {
-    q: "Which classes are currently open for online admission (Session 2027–2028)?",
-    a: "Online admission on admission.misrupahi.com is currently open exclusively for Nursery (Session 2027–2028). Admissions for higher classes / scholarship seats are handled via SCAT 2026 registration on www.misrupahi.com/scat or will be announced shortly.",
+    q: "Which wings and classes are open for online admission (Session 2027–2028)?",
+    a: "Online admission on this portal is open for Iqra Wing (Pre-Primary Year 1, Age 3–4), Genesis Wing (Pre-Primary Year 2, Age 4–5), and Prism Wing (Class I, Class II & Class III). Admissions for Quantum Wing (Class IV–V), Foundation Wing (Class VI–VIII), MIS Ignite Wing (Class XI–XII), and Hifz-ul-Qur'an are conducted through SCAT 2026 at www.misrupahi.com/scat.",
   },
   {
-    q: "What is the online Nursery admission procedure for Session 2027–2028?",
-    a: "Applying takes under 3 minutes: (1) Fill Nursery student details & Date of Birth, (2) Provide father and mother contact details, (3) Enter residential address, (4) Choose optional GPS school bus transport, and (5) Submit to download your official digital receipt slip with an application number (MIS-ADM-2027-XXXX).",
+    q: "What is the difference between Iqra Wing, Genesis Wing, and Prism Wing?",
+    a: "Iqra Wing (Age 3–4) is Pre-Primary Year 1 focusing on joyful English phonics, early numbers, daily Duas, Adab, and Noorani Qaida basics. Genesis Wing (Age 4–5) is Pre-Primary Year 2 building reading, writing, numeracy, Arabic literacy, and Class I readiness. Prism Wing covers Class I to Class III with strong English, Mathematics, EVS, early computer literacy, and Nazra Qur'an preparing students for Quantum Wing (Class IV–V).",
   },
   {
-    q: "What is the minimum age criterion for Nursery admission in Rupahi?",
-    a: "As per National Education Policy (NEP) guidelines, a child applying for Nursery should ideally be 3+ years of age as of March 31, 2027. Final age verification is done using the original Birth Certificate at the school desk.",
+    q: "How are the higher classes structured at Mahmud International School?",
+    a: "After Prism Wing (Class I–III), students progress into Quantum Wing (Class IV–V, with AI & Robotics literacy), Foundation Wing (Class VI–VIII, STEM & Olympiad readiness), Secondary (Class IX–X), and MIS Ignite Wing (Class XI–XII Science & Arts with NEET/JEE/UPSC/APSC mentoring). Hifz-ul-Qur'an runs as an integrated spiritual and modern track.",
   },
   {
-    q: "Which areas in Rupahi, Juria, Batadrava, and Nagaon are covered by school buses?",
-    a: "Our GPS-tracked bus fleet covers extensive daily pickup routes across Rupahi town, Rupahihat, Juria, Batadrava, Dhing gate, Alitangani, Samaguri, Nagaon town, and surrounding neighborhoods with vetted drivers and female attendants for young Nursery children.",
+    q: "What documents can I upload or bring for campus verification?",
+    a: "You can securely upload a clear photo of the Student Photo (JPG/PNG up to 2 MB), Birth Certificate (JPG/PNG/PDF up to 3 MB), and Aadhaar Card (JPG/PNG/PDF up to 3 MB) directly in Step 2, or bring originals during campus verification along with 4 passport photos and previous Report Card/TC for Class II–III.",
   },
   {
-    q: "What documents are required for Nursery desk verification?",
-    a: "After online submission, our admission desk will schedule a quick interaction and document verification. Please bring: (1) Student Birth Certificate (Municipal / Panchayat), (2) 4 recent passport-size photographs of the student + 1 each of parents, and (3) Parent / Guardian Photo ID (Aadhaar / Voter ID).",
+    q: "Which areas are covered by school bus transport?",
+    a: "Our GPS-tracked school buses with female attendants cover Rupahi Town, Rupahihat, BDO Road, Juria, Batadrava, Dhing Gate, Alitangani, Samaguri, Khatowal, and Nagaon Sadar.",
   },
   {
-    q: "How can I check the live status of my submitted Nursery application?",
-    a: "You can track your application anytime 24/7 by clicking the 'Track Status' button in the top navigation bar. Enter either your Application Number (MIS-ADM-2027-XXXX) or the registered parent mobile number.",
+    q: "How can I track my submitted application?",
+    a: "Click 'Track Status' in the top bar anytime and enter either your Application Reference Number (MIS-ADM-2027-XXXX) or your registered parent mobile number.",
   },
 ];
 
-const ELIGIBILITY_DATA = [
-  { class: "Nursery", age: "3+ Years", timing: "08:30 AM - 12:30 PM", focus: "Play-based sensory learning, phonics & motor skills", openNow: true },
-  { class: "LKG & UKG", age: "4+ & 5+ Years", timing: "08:30 AM - 01:30 PM", focus: "Foundational literacy, numeracy, creative arts", openNow: false },
-  { class: "Class I - V", age: "6+ to 10 Years", timing: "08:30 AM - 02:45 PM", focus: "English medium core subjects, language mastery & science", openNow: false },
-  { class: "Class VI - X", age: "11+ to 15 Years", timing: "08:30 AM - 03:15 PM", focus: "Advanced mathematics, sciences, computer coding & languages", openNow: false },
-  { class: "Class XI - XII", age: "16+ Years", timing: "08:30 AM - 03:30 PM", focus: "Science (PCM/PCB), Commerce & Arts with integrated coaching", openNow: false },
+const BUS_COVERAGE_AREAS = [
+  "Rupahi Town",
+  "Rupahihat BDO Road",
+  "Juria Bazar",
+  "Batadrava",
+  "Dhing Gate",
+  "Alitangani",
+  "Samaguri",
+  "Khatowal",
+  "Nagaon Sadar",
 ];
 
 export default function AdmissionFaqSection({ onScrollToForm }) {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section id="admission-faq-section" className="w-full bg-slate-100/70 border-t border-slate-200/80 py-10 sm:py-16">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
-        {/* Section Header */}
-        <div className="text-center space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 shadow-2xs text-slate-800 text-xs font-bold uppercase tracking-wider">
-            <HelpCircle size={14} className="text-indigo-600" />
-            <span>Admission Guidelines & FAQs</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
-            Everything You Need to Know About Admissions
-          </h2>
-          <p className="text-slate-600 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
-            Transparent, fair, and merit-driven English medium education in Rupahi, Nagaon, Assam.
-          </p>
-        </div>
-
-        {/* Age & Class Eligibility Table */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 bg-slate-50/80 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section
+      id="admission-faq-section"
+      className="w-full bg-[#EAE2D3]/55 border-t border-[#DFD4C1] py-10 sm:py-16"
+    >
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-10 sm:space-y-12">
+        {/* 1. Complete Academic Wings & Eligibility Matrix */}
+        <div id="academic-wings-matrix" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <div className="flex items-center gap-1.5 text-slate-800 text-xs font-bold uppercase tracking-wider">
-                <GraduationCap size={15} className="text-indigo-600" />
-                <span>Academic Session 2027-2028</span>
-              </div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
-                Class Eligibility & Age Matrix
-              </h3>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#6D1D3A]">
+                Academic Architecture · Session 2027–2028
+              </p>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2024] tracking-tight mt-1">
+                All School Wings &amp; Age Eligibility
+              </h2>
             </div>
-            <div className="flex items-center justify-between sm:justify-end gap-3">
-              <span className="text-[10px] text-slate-400 font-medium sm:hidden">
-                Swipe horizontally →
-              </span>
-              {IS_ADMISSION_FORM_OPEN ? (
-                <button
-                  type="button"
-                  onClick={onScrollToForm}
-                  className="px-3.5 py-1.5 sm:px-4 sm:py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <span>{NURSERY_ONLY_MODE ? "Apply for Nursery" : "Apply Now"}</span>
-                  <ArrowRight size={13} />
-                </button>
-              ) : (
-                <a
-                  href={SCAT_REGISTRATION_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 sm:px-4 sm:py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <span>Register for SCAT</span>
-                  <ArrowUpRight size={13} />
-                </a>
-              )}
-            </div>
-          </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[560px]">
-              <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 uppercase text-[10px] tracking-wider">
-                <tr>
-                  <th className="py-2.5 px-3.5 sm:px-4">Class / Grade</th>
-                  <th className="py-2.5 px-3.5 sm:px-4">Min. Age (as of 31 March)</th>
-                  <th className="py-2.5 px-3.5 sm:px-4">School Hours</th>
-                  <th className="py-2.5 px-3.5 sm:px-4">Curriculum Focus</th>
-                  <th className="py-2.5 px-3.5 sm:px-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {ELIGIBILITY_DATA.map((row, i) => (
-                  <tr
-                    key={i}
-                    className={`transition-colors ${
-                      NURSERY_ONLY_MODE && row.openNow
-                        ? "bg-emerald-50/50 hover:bg-emerald-50/80"
-                        : "hover:bg-slate-50/80"
-                    }`}
-                  >
-                    <td className="py-3 px-3.5 sm:px-4 font-bold text-slate-900">
-                      {row.class}
-                    </td>
-                    <td className="py-3 px-3.5 sm:px-4 font-semibold text-slate-800">
-                      {row.age}
-                    </td>
-                    <td className="py-3 px-3.5 sm:px-4 text-slate-500">
-                      {row.timing}
-                    </td>
-                    <td className="py-3 px-3.5 sm:px-4 text-slate-600">
-                      {row.focus}
-                    </td>
-                    <td className="py-3 px-3.5 sm:px-4 whitespace-nowrap">
-                      {!NURSERY_ONLY_MODE || row.openNow ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                          Open Now
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                          Opening Soon
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Accordion FAQ Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-          {FAQ_ITEMS.map((item, idx) => {
-            const isOpen = openIndex === idx;
-            return (
-              <div
-                key={idx}
-                className={`border rounded-2xl transition-all duration-200 bg-white ${
-                  isOpen
-                    ? "border-slate-400 ring-2 ring-slate-900/5 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 shadow-2xs"
-                }`}
+            {IS_ADMISSION_FORM_OPEN ? (
+              <button
+                type="button"
+                onClick={onScrollToForm}
+                className="px-4 py-2.5 sm:py-2 bg-[#6D1D3A] hover:bg-[#55142B] text-[#FFFDF8] text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
               >
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                  className="w-full text-left p-4 sm:p-4.5 flex items-start justify-between gap-3 focus:outline-none cursor-pointer"
+                <span>Apply Online (Pre-Primary – Class III)</span>
+                <ArrowRight size={13} />
+              </button>
+            ) : (
+              <a
+                href={SCAT_REGISTRATION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 sm:py-2 bg-[#6D1D3A] hover:bg-[#55142B] text-[#FFFDF8] text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+              >
+                <span>Register for SCAT</span>
+                <ArrowUpRight size={13} />
+              </a>
+            )}
+          </div>
+
+          {/* Mobile Card Layout (100% Zero Horizontal Overflow on Phones) */}
+          <div className="sm:hidden space-y-2.5">
+            {ACADEMIC_WING_MATRIX.map((row) => {
+              const isOpen = !EARLY_WINGS_ONLY_MODE || row.openNow;
+              return (
+                <div
+                  key={row.wing}
+                  className={`p-4 rounded-xl border ${
+                    isOpen
+                      ? "bg-[#FFFDF8] border-[#6D1D3A]/35 border-l-[3px] border-l-[#6D1D3A]"
+                      : "bg-[#FFFDF8] border-[#DFD4C1]"
+                  } space-y-1.5`}
                 >
-                  <span className="font-bold text-slate-900 text-xs sm:text-sm leading-snug">
-                    {item.q}
-                  </span>
-                  <ChevronDown
-                    size={16}
-                    className={`text-slate-400 shrink-0 mt-0.5 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-slate-900" : ""
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-4 pb-4 sm:px-4.5 sm:pb-4.5 text-slate-600 text-xs leading-relaxed border-t border-slate-100 pt-3">
-                    {item.a}
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-[#1F2024]">{row.wing}</h3>
+                      <p className="text-xs text-[#52555E]">{row.level}</p>
+                    </div>
+                    {isOpen ? (
+                      <span className="text-xs font-bold text-[#6D1D3A] whitespace-nowrap">
+                        Open Online
+                      </span>
+                    ) : (
+                      <a
+                        href={SCAT_REGISTRATION_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-[#2F3B59] underline underline-offset-2 whitespace-nowrap"
+                      >
+                        Via SCAT 2026
+                      </a>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  <p className="text-xs font-semibold text-[#2F3B59]">
+                    Age: {row.age} &nbsp;·&nbsp; {row.timing}
+                  </p>
+                  <p className="text-xs text-[#52555E] leading-relaxed">{row.focus}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table Layout */}
+          <div className="hidden sm:block bg-[#FFFDF8] rounded-xl border border-[#DFD4C1] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF7F2] text-[#2F3B59] font-bold border-b border-[#DFD4C1] uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="py-3 px-4">Wing &amp; Classes</th>
+                    <th className="py-3 px-4">Min. Age (31 Mar)</th>
+                    <th className="py-3 px-4">Hours</th>
+                    <th className="py-3 px-4">Islamic &amp; Modern Focus</th>
+                    <th className="py-3 px-4">Admission</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAE2D3] text-[#1F2024]">
+                  {ACADEMIC_WING_MATRIX.map((row) => (
+                    <tr
+                      key={row.wing}
+                      className={
+                        EARLY_WINGS_ONLY_MODE && row.openNow
+                          ? "bg-[#F7ECF0]/45"
+                          : "hover:bg-[#FAF7F2]/80 transition-colors"
+                      }
+                    >
+                      <td className="py-3.5 px-4">
+                        <span className="font-bold text-[#1F2024] block">{row.wing}</span>
+                        <span className="text-[11px] text-[#52555E]">{row.level}</span>
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-[#1F2024] whitespace-nowrap">
+                        {row.age}
+                      </td>
+                      <td className="py-3.5 px-4 text-[#52555E] whitespace-nowrap">
+                        {row.timing}
+                      </td>
+                      <td className="py-3.5 px-4 text-[#52555E] leading-relaxed">
+                        {row.focus}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap font-bold">
+                        {!EARLY_WINGS_ONLY_MODE || row.openNow ? (
+                          <span className="text-[#6D1D3A]">Open Online</span>
+                        ) : (
+                          <a
+                            href={SCAT_REGISTRATION_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#2F3B59] hover:text-[#6D1D3A] underline underline-offset-2 font-semibold"
+                          >
+                            Via SCAT 2026
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
-        {/* Local Feeder Towns & Bus Transport Coverage (Hyper-Local SEO & Parent Trust) */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                <MapPin size={15} />
-              </div>
-              <div>
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
-                  Local Communities & Bus Transport Coverage
-                </h4>
-                <p className="text-[11px] text-slate-500">
-                  Daily GPS bus service & admissions open for students across Rupahi and Nagaon district
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 shrink-0 self-start sm:self-auto">
-              <Bus size={12} className="text-amber-600" />
-              <span>Door-to-Door Pickups</span>
+        {/* 2. Frequently Asked Questions */}
+        <div className="space-y-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#6D1D3A]">
+              Parent Guidelines
+            </p>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2024] tracking-tight mt-1">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="bg-[#FFFDF8] rounded-xl border border-[#DFD4C1] divide-y divide-[#EAE2D3]">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openIndex === idx;
+              return (
+                <div key={idx}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenIndex(isOpen ? -1 : idx)}
+                    className="w-full text-left px-4 sm:px-5 py-4 flex items-center justify-between gap-4 hover:bg-[#FAF7F2]/80 transition-colors cursor-pointer"
+                  >
+                    <span className="font-bold text-[#1F2024] text-sm leading-snug">
+                      {item.q}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className={`text-[#6D1D3A] shrink-0 transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 sm:px-5 pb-4 text-[#52555E] text-xs sm:text-[13px] leading-relaxed">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3. Plain Editorial School Bus Coverage Note */}
+        <div className="p-5 rounded-xl bg-[#FFFDF8] border border-[#DFD4C1] space-y-2">
+          <h3 className="text-sm font-bold text-[#1F2024]">Daily GPS School Bus Coverage</h3>
+          <p className="text-xs sm:text-[13px] text-[#52555E] leading-relaxed">
+            Supervised daily pickup and drop routes with female attendants serve:{" "}
+            <span className="font-semibold text-[#1F2024]">
+              {BUS_COVERAGE_AREAS.join(" · ")}
             </span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {[
-              "Rupahi Town",
-              "Rupahihat BDO Road",
-              "Juria Bazar",
-              "Batadrava",
-              "Dhing Gate",
-              "Alitangani",
-              "Samaguri",
-              "Khatowal",
-              "Nagaon Sadar",
-            ].map((town) => (
-              <span
-                key={town}
-                className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
-              >
-                📍 {town}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Trust & Amenities Badges */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-1">
-          <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200 text-center space-y-1.5 shadow-2xs hover:shadow-xs transition-shadow">
-            <div className="w-9 h-9 mx-auto rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-              <BookOpen size={17} />
-            </div>
-            <h4 className="font-bold text-xs text-slate-900">Holistic Learning</h4>
-            <p className="text-[10px] text-slate-500">English Medium Standard</p>
-          </div>
-
-          <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200 text-center space-y-1.5 shadow-2xs hover:shadow-xs transition-shadow">
-            <div className="w-9 h-9 mx-auto rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
-              <Bus size={17} />
-            </div>
-            <h4 className="font-bold text-xs text-slate-900">GPS Bus Fleet</h4>
-            <p className="text-[10px] text-slate-500">Covering Nagaon & Rupahi</p>
-          </div>
-
-          <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200 text-center space-y-1.5 shadow-2xs hover:shadow-xs transition-shadow">
-            <div className="w-9 h-9 mx-auto rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-              <Home size={17} />
-            </div>
-            <h4 className="font-bold text-xs text-slate-900">Boarding & Hostel</h4>
-            <p className="text-[10px] text-slate-500">Supervised 24/7 Security</p>
-          </div>
-
-          <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200 text-center space-y-1.5 shadow-2xs hover:shadow-xs transition-shadow">
-            <div className="w-9 h-9 mx-auto rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <FileCheck2 size={17} />
-            </div>
-            <h4 className="font-bold text-xs text-slate-900">Instant Slip</h4>
-            <p className="text-[10px] text-slate-500">Digital Tracking Slip</p>
-          </div>
+            .
+          </p>
         </div>
       </div>
     </section>

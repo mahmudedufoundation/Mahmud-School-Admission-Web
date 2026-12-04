@@ -1,16 +1,58 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import {
   DEFAULT_SCHOOL_ID,
+  ACTIVE_SESSION_NAME,
   IS_ADMISSION_FORM_OPEN,
-  NURSERY_ONLY_MODE,
-  NURSERY_CLASS_ID,
-  ALLOWED_CLASS_IDS,
+  EARLY_WINGS_ONLY_MODE,
+  formatClassDisplayName,
 } from "@/lib/constants";
 
 function generateApplicationNumber() {
   const randomSuffix = Math.floor(1000 + Math.random() * 9000);
   return `MIS-ADM-2027-${randomSuffix}`;
+}
+
+function cleanText(val, maxLen = 120) {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .replace(/[<>]/g, "")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function isValidEmail(email) {
+  if (!email) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+function sanitizeDocuments(rawDocs) {
+  if (!Array.isArray(rawDocs)) return [];
+  const allowedTypes = new Set(["student_photo", "birth_certificate", "aadhaar_card"]);
+  const prefix = `admissions/${ACTIVE_SESSION_NAME}/`;
+
+  return rawDocs
+    .filter(
+      (doc) =>
+        doc &&
+        typeof doc === "object" &&
+        allowedTypes.has(doc.type) &&
+        typeof doc.path === "string" &&
+        doc.path.startsWith(prefix) &&
+        !doc.path.includes("..")
+    )
+    .slice(0, 5)
+    .map((doc) => ({
+      type: doc.type,
+      label: cleanText(doc.label || doc.type, 50),
+      bucket: "documents",
+      path: doc.path,
+      mime_type: cleanText(doc.mime_type || "", 50),
+      size_bytes: Number(doc.size_bytes) || 0,
+      original_name: cleanText(doc.original_name || "", 80),
+      uploaded_at: doc.uploaded_at || new Date().toISOString(),
+    }));
 }
 
 export async function POST(request) {
@@ -25,153 +67,251 @@ export async function POST(request) {
       );
     }
 
-    const body = await request.json();
-    const supabase = getAdminSupabase();
-
-    const {
-      first_name,
-      last_name,
-      date_of_birth,
-      gender,
-      blood_group,
-      category,
-      religion,
-      applying_for_class_id,
-      father_name,
-      father_phone,
-      father_email,
-      father_occupation,
-      mother_name,
-      mother_phone,
-      mother_email,
-      mother_occupation,
-      guardian_name,
-      guardian_phone,
-      primary_contact,
-      address,
-      city,
-      district,
-      state,
-      pin_code,
-      prev_school_name,
-      prev_class,
-      prev_score_percentage,
-      requires_transport,
-      transport_pickup_location,
-      requires_hostel,
-      documents = [],
-    } = body;
-
-    // Validate required fields
-    if (!first_name || !last_name || !date_of_birth || !gender || !applying_for_class_id) {
+    // Strict IP Rate Limit: max 5 admission submissions per 15 minutes
+    const ip = getClientIp(request);
+    const limit = checkRateLimit("admission_submit", ip, 5, 15 * 60 * 1000);
+    if (!limit.allowed) {
       return NextResponse.json(
-        { error: "Student first name, last name, date of birth, gender, and class are required." },
+        {
+          error: `Too many applications submitted from this network. Please wait ${Math.ceil(limit.retryAfterSec / 60)} minute(s) and try again.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSec) },
+        }
+      );
+    }
+
+    const body = await request.json();
+
+    // Anti-bot honeypot trap (hidden field humans never touch)
+    if (body.website_url && String(body.website_url).trim().length > 0) {
+      return NextResponse.json(
+        { error: "Invalid form submission detected." },
         { status: 400 }
       );
     }
 
-    // Strict Nursery-only enforcement on server
-    if (
-      NURSERY_ONLY_MODE &&
-      Array.isArray(ALLOWED_CLASS_IDS) &&
-      !ALLOWED_CLASS_IDS.includes(applying_for_class_id)
-    ) {
+    const supabase = getAdminSupabase();
+
+    const first_name = cleanText(body.first_name, 60);
+    const last_name = cleanText(body.last_name, 60);
+    const date_of_birth = cleanText(body.date_of_birth, 15);
+    const gender = cleanText(body.gender, 15).toLowerCase();
+    const blood_group = cleanText(body.blood_group, 10) || null;
+    const category = cleanText(body.category, 20) || "General";
+    const applying_for_class_id = cleanText(body.applying_for_class_id, 60);
+
+    const father_name = cleanText(body.father_name, 80);
+    const father_phone = cleanText(body.father_phone, 20);
+    const father_email = cleanText(body.father_email, 100);
+    const father_occupation = cleanText(body.father_occupation, 80);
+    const mother_name = cleanText(body.mother_name, 80);
+    const mother_phone = cleanText(body.mother_phone, 20);
+    const mother_email = cleanText(body.mother_email, 100);
+    const mother_occupation = cleanText(body.mother_occupation, 80);
+    const guardian_name = cleanText(body.guardian_name, 80);
+    const guardian_phone = cleanText(body.guardian_phone, 20);
+    const primary_contact = cleanText(body.primary_contact, 20) || "father";
+
+    const address = cleanText(body.address, 250);
+    const city = cleanText(body.city, 80);
+    const district = cleanText(body.district, 80);
+    const state = cleanText(body.state, 60) || "Assam";
+    const pin_code = cleanText(body.pin_code, 10);
+
+    const prev_school_name = cleanText(body.prev_school_name, 120);
+    const prev_class = cleanText(body.prev_class, 40);
+    const requires_transport = !!body.requires_transport;
+    const transport_pickup_location = cleanText(body.transport_pickup_location, 120);
+    const requires_hostel = !!body.requires_hostel;
+
+    const safeDocuments = sanitizeDocuments(body.documents);
+    const photoDoc = safeDocuments.find((d) => d.type === "student_photo");
+    const safePhotoPath = photoDoc ? photoDoc.path : null;
+
+    // Basic required field validation
+    if (!first_name || !last_name || !date_of_birth || !gender || !applying_for_class_id) {
+      return NextResponse.json(
+        { error: "Student name, date of birth, gender, and wing selection are required." },
+        { status: 400 }
+      );
+    }
+
+    if (!["male", "female", "other"].includes(gender)) {
+      return NextResponse.json({ error: "Please select a valid gender." }, { status: 400 });
+    }
+
+    if (!isValidEmail(father_email) || !isValidEmail(mother_email)) {
+      return NextResponse.json(
+        { error: "Please enter a valid email address or leave email blank." },
+        { status: 400 }
+      );
+    }
+
+    // 1. Validate class dynamically against live public.classes
+    const { data: targetClass, error: classLookupError } = await supabase
+      .from("classes")
+      .select("id, name, wing_name, stage_label, is_admission_open, is_pre_primary")
+      .eq("id", applying_for_class_id)
+      .eq("school_id", DEFAULT_SCHOOL_ID)
+      .maybeSingle();
+
+    if (classLookupError || !targetClass) {
+      return NextResponse.json(
+        { error: "Selected admission wing or class was not found. Please refresh and try again." },
+        { status: 400 }
+      );
+    }
+
+    if (EARLY_WINGS_ONLY_MODE && !targetClass.is_admission_open) {
       return NextResponse.json(
         {
           error:
-            "Online admission is currently open exclusively for Nursery (Session 2027–2028). For higher classes or scholarship exam, please visit https://www.misrupahi.com/scat.",
+            "Online admission is open for Iqra Wing, Genesis Wing, and Prism Wing (Class I–III). For higher classes, please register for SCAT 2026 at https://www.misrupahi.com/scat.",
         },
         { status: 400 }
       );
     }
 
-    // Reject future DOB
-    const parsedDob = new Date(date_of_birth);
-    if (Number.isNaN(parsedDob.getTime()) || parsedDob > new Date()) {
+    // 2. Strict DOB validation (format YYYY-MM-DD + realistic age range 2–15 years as of Mar 31, 2027)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth)) {
       return NextResponse.json(
-        { error: "Please enter a valid student date of birth." },
+        { error: "Please select a complete Day, Month, and Year for Date of Birth." },
         { status: 400 }
       );
     }
 
+    const parsedDob = new Date(`${date_of_birth}T00:00:00Z`);
+    const sessionRefDate = new Date("2027-03-31T00:00:00Z");
+    const ageYears =
+      (sessionRefDate.getTime() - parsedDob.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+
+    if (Number.isNaN(parsedDob.getTime()) || parsedDob > new Date() || ageYears < 2 || ageYears > 15) {
+      return NextResponse.json(
+        {
+          error:
+            "Please check the child's Date of Birth. Child must be between 2 and 15 years old as of 31 March 2027.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // 3. Validate 10-digit Indian mobile number & 6-digit PIN code
     const primaryPhoneDigits = String(
       father_phone || mother_phone || guardian_phone || ""
     ).replace(/\D/g, "");
+    const normalizedPhone10 = primaryPhoneDigits.slice(-10);
 
-    if (primaryPhoneDigits.length < 10) {
+    if (primaryPhoneDigits.length < 10 || !/^[6-9]\d{9}$/.test(normalizedPhone10)) {
       return NextResponse.json(
-        { error: "A valid 10-digit parent/guardian contact phone number is required." },
+        { error: "Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9)." },
         { status: 400 }
       );
     }
 
-    if (!address || !city || !pin_code) {
+    if (!address || !city || !/^\d{6}$/.test(pin_code)) {
       return NextResponse.json(
-        { error: "Complete address, city, and PIN code are required." },
+        { error: "Please enter a complete home address, town/city, and a valid 6-digit PIN code." },
         { status: 400 }
       );
     }
 
-    // 1. Resolve Active Session
-    let activeSessionId = null;
-    const { data: sessionRows } = await supabase
+    if (requires_transport && !transport_pickup_location) {
+      return NextResponse.json(
+        { error: "Please enter the preferred pickup point for school bus transport." },
+        { status: 400 }
+      );
+    }
+
+    // 4. Resolve exact 2027-2028 Academic Session
+    let targetSessionId = null;
+    const { data: namedSession } = await supabase
       .from("academic_sessions")
       .select("id")
-      .eq("is_active", true)
+      .eq("school_id", DEFAULT_SCHOOL_ID)
+      .eq("name", ACTIVE_SESSION_NAME)
       .limit(1);
 
-    if (sessionRows && sessionRows.length > 0) {
-      activeSessionId = sessionRows[0].id;
+    if (namedSession && namedSession.length > 0) {
+      targetSessionId = namedSession[0].id;
     } else {
-      const { data: anySession } = await supabase
+      const { data: activeSession } = await supabase
         .from("academic_sessions")
         .select("id")
+        .eq("school_id", DEFAULT_SCHOOL_ID)
+        .eq("is_active", true)
         .limit(1);
-      activeSessionId = anySession?.[0]?.id || "7c39068e-d826-48c3-b663-a6310da8e6ed";
+      targetSessionId = activeSession?.[0]?.id || "7c39068e-d826-48c3-b663-a6310da8e6ed";
     }
 
-    // 2. Insert into isolated admission_applications table (retry on serial collision)
+    // 5. Duplicate submission guard
+    const { data: existingApps } = await supabase
+      .from("admission_applications")
+      .select("application_number, father_phone, mother_phone, guardian_phone")
+      .eq("school_id", DEFAULT_SCHOOL_ID)
+      .eq("academic_session_id", targetSessionId)
+      .ilike("first_name", first_name)
+      .ilike("last_name", last_name)
+      .eq("date_of_birth", date_of_birth)
+      .limit(5);
+
+    const duplicateMatch = (existingApps || []).find((app) => {
+      const phones = [app.father_phone, app.mother_phone, app.guardian_phone]
+        .filter(Boolean)
+        .map((p) => String(p).replace(/\D/g, ""));
+      return phones.some((p) => p.endsWith(normalizedPhone10));
+    });
+
+    if (duplicateMatch) {
+      return NextResponse.json(
+        {
+          error: `An application for ${first_name} ${last_name} is already registered under reference number ${duplicateMatch.application_number}. Please use 'Track Status' in the top bar.`,
+          existingApplicationNumber: duplicateMatch.application_number,
+        },
+        { status: 409 }
+      );
+    }
+
+    const isPrePrimary = !!targetClass.is_pre_primary;
+
+    // 6. Insert into admission_applications
     const basePayload = {
       school_id: DEFAULT_SCHOOL_ID,
-      academic_session_id: activeSessionId,
-      applying_for_class_id: NURSERY_ONLY_MODE ? NURSERY_CLASS_ID : applying_for_class_id,
-      first_name: first_name.trim(),
-      last_name: last_name.trim(),
+      academic_session_id: targetSessionId,
+      applying_for_class_id: targetClass.id,
+      first_name,
+      last_name,
       date_of_birth,
       gender,
-      blood_group: blood_group || null,
+      blood_group,
       nationality: "Indian",
-      religion: religion || null,
-      category: category || "General",
-      father_name: father_name?.trim() || null,
-      father_phone: father_phone?.trim() || null,
-      father_email: father_email?.trim() || null,
-      father_occupation: father_occupation?.trim() || null,
-      mother_name: mother_name?.trim() || null,
-      mother_phone: mother_phone?.trim() || null,
-      mother_email: mother_email?.trim() || null,
-      mother_occupation: mother_occupation?.trim() || null,
-      guardian_name: guardian_name?.trim() || null,
-      guardian_phone: guardian_phone?.trim() || null,
-      primary_contact: primary_contact || "father",
-      address: address.trim(),
-      city: city.trim(),
-      district: district?.trim() || null,
-      state: state?.trim() || "Assam",
-      pin_code: pin_code.trim(),
-      prev_school_name: prev_school_name?.trim() || null,
-      prev_class: NURSERY_ONLY_MODE ? null : prev_class?.trim() || null,
-      prev_score_percentage: NURSERY_ONLY_MODE
-        ? null
-        : prev_score_percentage
-        ? parseFloat(prev_score_percentage)
-        : null,
-      requires_transport: !!requires_transport,
-      transport_pickup_location: requires_transport
-        ? transport_pickup_location?.trim() || null
-        : null,
-      requires_hostel: NURSERY_ONLY_MODE ? false : !!requires_hostel,
-      documents: Array.isArray(documents) ? documents : [],
+      religion: "Islam", // Fixed per school policy
+      category,
+      photo_url: safePhotoPath,
+      father_name: father_name || null,
+      father_phone: father_phone || null,
+      father_email: father_email || null,
+      father_occupation: father_occupation || null,
+      mother_name: mother_name || null,
+      mother_phone: mother_phone || null,
+      mother_email: mother_email || null,
+      mother_occupation: mother_occupation || null,
+      guardian_name: guardian_name || null,
+      guardian_phone: guardian_phone || null,
+      primary_contact,
+      address,
+      city,
+      district: district || null,
+      state,
+      pin_code,
+      prev_school_name: prev_school_name || null,
+      prev_class: isPrePrimary ? null : prev_class || null,
+      prev_score_percentage: null,
+      requires_transport,
+      transport_pickup_location: requires_transport ? transport_pickup_location : null,
+      requires_hostel: isPrePrimary ? false : requires_hostel,
+      documents: safeDocuments,
       status: "submitted",
     };
 
@@ -193,10 +333,7 @@ export async function POST(request) {
       }
 
       insertError = res.error;
-      // Retry only if unique constraint collision on application_number
-      if (res.error.code !== "23505") {
-        break;
-      }
+      if (res.error.code !== "23505") break;
     }
 
     if (insertError || !inserted) {
@@ -207,12 +344,19 @@ export async function POST(request) {
       );
     }
 
+    const brandedClassName = formatClassDisplayName(targetClass);
+
     return NextResponse.json({
       success: true,
       applicationNumber: inserted.application_number,
       applicationId: inserted.id,
       createdAt: inserted.created_at,
-      message: "Nursery admission application submitted successfully!",
+      className: brandedClassName,
+      wingStage: targetClass.stage_label || targetClass.wing_name || "",
+      isPrePrimary,
+      sessionName: ACTIVE_SESSION_NAME,
+      documentsCount: safeDocuments.length,
+      message: `${brandedClassName} admission application submitted successfully!`,
     });
   } catch (err) {
     console.error("[API: Admission Submit] Internal exception:", err);

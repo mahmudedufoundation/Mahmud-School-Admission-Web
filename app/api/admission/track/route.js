@@ -1,18 +1,45 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import {
+  DEFAULT_SCHOOL_ID,
+  formatClassDisplayName,
+  getBrandedClassName,
+} from "@/lib/constants";
 
 export async function GET(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q")?.trim();
+    // Rate limit status lookups: max 25 per 15 minutes per IP
+    const ip = getClientIp(request);
+    const limit = checkRateLimit("admission_track", ip, 25, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many tracking requests. Please try again in ${Math.ceil(limit.retryAfterSec / 60)} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSec) },
+        }
+      );
+    }
 
-    if (!query) {
-      return NextResponse.json({ error: "Search query required." }, { status: 400 });
+    const { searchParams } = new URL(request.url);
+    const rawQuery = searchParams.get("q")?.trim() || "";
+    const query = rawQuery.replace(/[^a-zA-Z0-9-]/g, "");
+
+    if (!query || query.length < 6) {
+      return NextResponse.json(
+        {
+          error:
+            "Please enter your full Application Number (e.g. MIS-ADM-2027-XXXX) or 10-digit mobile number.",
+        },
+        { status: 400 }
+      );
     }
 
     const supabase = getAdminSupabase();
 
-    // Search by application_number OR father/mother/guardian phone
     const { data: records, error } = await supabase
       .from("admission_applications")
       .select(`
@@ -20,15 +47,19 @@ export async function GET(request) {
         application_number,
         first_name,
         last_name,
-        gender,
-        date_of_birth,
         father_name,
-        father_phone,
+        mother_name,
+        guardian_name,
         status,
         created_at,
-        classes:applying_for_class_id(name)
+        applying_for_class_id,
+        classes:applying_for_class_id(id, name, wing_name, stage_label, is_pre_primary),
+        academic_sessions:academic_session_id(name)
       `)
-      .or(`application_number.ilike.%${query}%,father_phone.ilike.%${query}%,mother_phone.ilike.%${query}%,guardian_phone.ilike.%${query}%`)
+      .eq("school_id", DEFAULT_SCHOOL_ID)
+      .or(
+        `application_number.ilike.%${query}%,father_phone.ilike.%${query}%,mother_phone.ilike.%${query}%,guardian_phone.ilike.%${query}%`
+      )
       .order("created_at", { ascending: false })
       .limit(5);
 
@@ -37,9 +68,22 @@ export async function GET(request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({
-      results: records || [],
-    });
+    const enriched = (records || []).map((rec) => ({
+      id: rec.id,
+      application_number: rec.application_number,
+      first_name: rec.first_name,
+      last_name: rec.last_name,
+      father_name: rec.father_name || rec.mother_name || rec.guardian_name || "Parent",
+      status: rec.status,
+      created_at: rec.created_at,
+      session_name: rec.academic_sessions?.name || "2027-2028",
+      applying_for_class_id: rec.applying_for_class_id,
+      branded_class_name: rec.classes
+        ? formatClassDisplayName(rec.classes)
+        : getBrandedClassName(rec.applying_for_class_id),
+    }));
+
+    return NextResponse.json({ results: enriched });
   } catch (err) {
     console.error("[API: Admission Track] Exception:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });

@@ -22,6 +22,16 @@ const ALLOWED_DOC_TYPES = {
     maxBytes: 3 * 1024 * 1024, // 3 MB
     allowPdf: true,
   },
+  father_aadhaar_card: {
+    label: "Father's Aadhaar Card",
+    maxBytes: 3 * 1024 * 1024, // 3 MB
+    allowPdf: true,
+  },
+  mother_aadhaar_card: {
+    label: "Mother's Aadhaar Card",
+    maxBytes: 3 * 1024 * 1024, // 3 MB
+    allowPdf: true,
+  },
 };
 
 /**
@@ -92,9 +102,9 @@ export async function POST(request) {
       );
     }
 
-    // Strict IP Rate Limit: 12 document uploads per 15 minutes
+    // Strict IP Rate Limit: 20 document uploads per 15 minutes
     const ip = getClientIp(request);
-    const limit = checkRateLimit("admission_upload", ip, 12, 15 * 60 * 1000);
+    const limit = checkRateLimit("admission_upload", ip, 20, 15 * 60 * 1000);
     if (!limit.allowed) {
       return NextResponse.json(
         {

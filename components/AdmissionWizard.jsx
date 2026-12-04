@@ -48,20 +48,40 @@ const BIRTH_YEARS = Array.from({ length: 10 }, (_, i) => String(2024 - i));
 
 const DOCUMENT_SLOTS = [
   {
+    type: "aadhaar_card",
+    label: "Student's Aadhaar Card",
+    hint: "JPG / PNG / PDF · Max 3 MB",
+    accept: "image/jpeg,image/png,image/webp,application/pdf",
+    maxBytes: 3 * 1024 * 1024,
+    isPhoto: false,
+    required: true,
+  },
+  {
+    type: "father_aadhaar_card",
+    label: "Father's Aadhaar Card",
+    hint: "JPG / PNG / PDF · Max 3 MB",
+    accept: "image/jpeg,image/png,image/webp,application/pdf",
+    maxBytes: 3 * 1024 * 1024,
+    isPhoto: false,
+    required: true,
+  },
+  {
+    type: "mother_aadhaar_card",
+    label: "Mother's Aadhaar Card",
+    hint: "JPG / PNG / PDF · Max 3 MB",
+    accept: "image/jpeg,image/png,image/webp,application/pdf",
+    maxBytes: 3 * 1024 * 1024,
+    isPhoto: false,
+    required: true,
+  },
+  {
     type: "student_photo",
     label: "Student Passport Photo",
     hint: "JPG / PNG / WebP · Max 2 MB",
     accept: "image/jpeg,image/png,image/webp",
     maxBytes: 2 * 1024 * 1024,
     isPhoto: true,
-  },
-  {
-    type: "aadhaar_card",
-    label: "Student's Aadhaar Card Image",
-    hint: "JPG / PNG / PDF · Max 3 MB",
-    accept: "image/jpeg,image/png,image/webp,application/pdf",
-    maxBytes: 3 * 1024 * 1024,
-    isPhoto: false,
+    required: false,
   },
   {
     type: "birth_certificate",
@@ -70,6 +90,7 @@ const DOCUMENT_SLOTS = [
     accept: "image/jpeg,image/png,image/webp,application/pdf",
     maxBytes: 3 * 1024 * 1024,
     isPhoto: false,
+    required: false,
   },
 ];
 
@@ -153,10 +174,14 @@ export default function AdmissionWizard({ onSuccess }) {
     father_phone: "",
     father_email: "",
     father_occupation: "",
+    father_aadhaar_number: "",
     mother_name: "",
     mother_phone: "",
     mother_email: "",
     mother_occupation: "",
+    mother_aadhaar_number: "",
+    whatsapp_number: "",
+    secondary_whatsapp_number: "",
     guardian_name: "",
     guardian_phone: "",
     primary_contact: "father",
@@ -401,8 +426,8 @@ export default function AdmissionWizard({ onSuccess }) {
         return "Please select a category.";
       }
       const aadhaarDigits = String(formData.student_aadhaar_number || "").replace(/\D/g, "");
-      if (aadhaarDigits.length > 0 && aadhaarDigits.length !== 12) {
-        return "Student Aadhaar Card Number must be exactly 12 digits (or leave blank if not issued yet).";
+      if (aadhaarDigits.length !== 12) {
+        return "Please enter the Student's valid 12-digit Aadhaar Card Number (required).";
       }
       return null;
     }
@@ -414,6 +439,10 @@ export default function AdmissionWizard({ onSuccess }) {
       const fatherDigits = String(formData.father_phone || "").replace(/\D/g, "");
       if (fatherDigits.length < 10 || !/^[6-9]\d{9}$/.test(fatherDigits.slice(-10))) {
         return "Please enter a valid 10-digit Father's mobile number (starting with 6, 7, 8, or 9).";
+      }
+      const fatherAadhaarDigits = String(formData.father_aadhaar_number || "").replace(/\D/g, "");
+      if (fatherAadhaarDigits.length !== 12) {
+        return "Please enter Father's valid 12-digit Aadhaar Card Number (required).";
       }
       if (
         formData.father_email.trim() &&
@@ -431,11 +460,23 @@ export default function AdmissionWizard({ onSuccess }) {
       ) {
         return "Mother's mobile number must be a valid 10-digit Indian mobile number.";
       }
+      const motherAadhaarDigits = String(formData.mother_aadhaar_number || "").replace(/\D/g, "");
+      if (motherAadhaarDigits.length !== 12) {
+        return "Please enter Mother's valid 12-digit Aadhaar Card Number (required).";
+      }
       if (
         formData.mother_email.trim() &&
         !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.mother_email.trim())
       ) {
         return "Please enter a valid Mother's email address or leave it blank.";
+      }
+      const wa1Digits = String(formData.whatsapp_number || "").replace(/\D/g, "");
+      if (wa1Digits.length < 10 || !/^[6-9]\d{9}$/.test(wa1Digits.slice(-10))) {
+        return "Please enter WhatsApp Number 1 (valid 10-digit Indian mobile number).";
+      }
+      const wa2Digits = String(formData.secondary_whatsapp_number || "").replace(/\D/g, "");
+      if (wa2Digits.length < 10 || !/^[6-9]\d{9}$/.test(wa2Digits.slice(-10))) {
+        return "Please enter WhatsApp Number 2 (valid 10-digit Indian mobile number).";
       }
       if (!formData.address.trim()) {
         return "Please enter your village, locality, or street address.";
@@ -451,6 +492,16 @@ export default function AdmissionWizard({ onSuccess }) {
       }
       if (uploadingSlot) {
         return "Please wait a moment for the document upload to finish.";
+      }
+      const docs = formData.documents || [];
+      if (!docs.some((d) => d.type === "aadhaar_card")) {
+        return "Please upload Student's Aadhaar Card image or PDF (required).";
+      }
+      if (!docs.some((d) => d.type === "father_aadhaar_card")) {
+        return "Please upload Father's Aadhaar Card image or PDF (required).";
+      }
+      if (!docs.some((d) => d.type === "mother_aadhaar_card")) {
+        return "Please upload Mother's Aadhaar Card image or PDF (required).";
       }
       return null;
     }
@@ -539,9 +590,12 @@ export default function AdmissionWizard({ onSuccess }) {
           formData.mother_name.trim() ||
           formData.guardian_name.trim(),
         contactPhone:
+          formData.whatsapp_number.trim() ||
           formData.father_phone.trim() ||
           formData.mother_phone.trim() ||
           formData.guardian_phone.trim(),
+        whatsappNumber: formData.whatsapp_number.trim(),
+        secondaryWhatsappNumber: formData.secondary_whatsapp_number.trim(),
         city: formData.city.trim(),
       });
     } catch (err) {
@@ -990,17 +1044,18 @@ export default function AdmissionWizard({ onSuccess }) {
                   </div>
                 </div>
 
-                {/* Student Aadhaar Card Number */}
+                {/* Student Aadhaar Card Number (Required) */}
                 <div>
                   <label htmlFor="student_aadhaar_number" className={labelBase}>
-                    Student&apos;s Aadhaar Card Number{" "}
-                    <span className="text-[#52555E] font-normal">(12 digits · Optional if not issued yet)</span>
+                    Student&apos;s Aadhaar Card Number (12 digits){" "}
+                    <span className="text-[#6D1D3A]">*</span>
                   </label>
                   <input
                     id="student_aadhaar_number"
                     type="text"
                     inputMode="numeric"
                     maxLength={14}
+                    required
                     placeholder="XXXX XXXX XXXX"
                     value={formatAadhaarDisplay(formData.student_aadhaar_number)}
                     onChange={(e) =>
@@ -1057,7 +1112,7 @@ export default function AdmissionWizard({ onSuccess }) {
                     </div>
                     <div>
                       <label htmlFor="father_phone" className={labelBase}>
-                        Father&apos;s Phone (WhatsApp / Call){" "}
+                        Father&apos;s Mobile Number{" "}
                         <span className="text-[#6D1D3A]">*</span>
                       </label>
                       <input
@@ -1074,6 +1129,28 @@ export default function AdmissionWizard({ onSuccess }) {
                       />
                     </div>
                     <div>
+                      <label htmlFor="father_aadhaar_number" className={labelBase}>
+                        Father&apos;s Aadhaar Number (12 digits){" "}
+                        <span className="text-[#6D1D3A]">*</span>
+                      </label>
+                      <input
+                        id="father_aadhaar_number"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={14}
+                        required
+                        placeholder="XXXX XXXX XXXX"
+                        value={formatAadhaarDisplay(formData.father_aadhaar_number)}
+                        onChange={(e) =>
+                          updateField(
+                            "father_aadhaar_number",
+                            e.target.value.replace(/\D/g, "").slice(0, 12)
+                          )
+                        }
+                        className={`${inputBase} font-mono tracking-wider`}
+                      />
+                    </div>
+                    <div>
                       <label htmlFor="father_occupation" className={labelBase}>
                         Father&apos;s Occupation
                       </label>
@@ -1086,7 +1163,7 @@ export default function AdmissionWizard({ onSuccess }) {
                         className={inputBase}
                       />
                     </div>
-                    <div>
+                    <div className="sm:col-span-2">
                       <label htmlFor="father_email" className={labelBase}>
                         Father&apos;s Email{" "}
                         <span className="text-[#52555E] font-normal">(Optional)</span>
@@ -1124,7 +1201,7 @@ export default function AdmissionWizard({ onSuccess }) {
                     </div>
                     <div>
                       <label htmlFor="mother_phone" className={labelBase}>
-                        Mother&apos;s Phone{" "}
+                        Mother&apos;s Mobile Number{" "}
                         <span className="text-[#52555E] font-normal">(Optional)</span>
                       </label>
                       <input
@@ -1141,6 +1218,28 @@ export default function AdmissionWizard({ onSuccess }) {
                       />
                     </div>
                     <div>
+                      <label htmlFor="mother_aadhaar_number" className={labelBase}>
+                        Mother&apos;s Aadhaar Number (12 digits){" "}
+                        <span className="text-[#6D1D3A]">*</span>
+                      </label>
+                      <input
+                        id="mother_aadhaar_number"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={14}
+                        required
+                        placeholder="XXXX XXXX XXXX"
+                        value={formatAadhaarDisplay(formData.mother_aadhaar_number)}
+                        onChange={(e) =>
+                          updateField(
+                            "mother_aadhaar_number",
+                            e.target.value.replace(/\D/g, "").slice(0, 12)
+                          )
+                        }
+                        className={`${inputBase} font-mono tracking-wider`}
+                      />
+                    </div>
+                    <div>
                       <label htmlFor="mother_occupation" className={labelBase}>
                         Mother&apos;s Occupation
                       </label>
@@ -1153,7 +1252,7 @@ export default function AdmissionWizard({ onSuccess }) {
                         className={inputBase}
                       />
                     </div>
-                    <div>
+                    <div className="sm:col-span-2">
                       <label htmlFor="mother_email" className={labelBase}>
                         Mother&apos;s Email{" "}
                         <span className="text-[#52555E] font-normal">(Optional)</span>
@@ -1164,6 +1263,89 @@ export default function AdmissionWizard({ onSuccess }) {
                         placeholder="example@gmail.com"
                         value={formData.mother_email}
                         onChange={(e) => updateField("mother_email", e.target.value)}
+                        className={inputBase}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* WhatsApp Numbers (2 Required Numbers) */}
+                <div className="p-4 rounded-lg bg-[#FAF7F2] border border-[#DFD4C1] space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#6D1D3A]">
+                      WhatsApp Numbers (2 Numbers Required)
+                    </p>
+                    <span className="text-[11px] text-[#52555E]">
+                      Official school circulars, notices &amp; admission updates
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label htmlFor="whatsapp_number" className="text-[13px] font-semibold text-[#1F2024]">
+                          WhatsApp Number 1 (Primary) <span className="text-[#6D1D3A]">*</span>
+                        </label>
+                        {formData.father_phone.length === 10 &&
+                          formData.whatsapp_number !== formData.father_phone && (
+                            <button
+                              type="button"
+                              onClick={() => updateField("whatsapp_number", formData.father_phone)}
+                              className="text-[11px] font-bold text-[#6D1D3A] hover:underline cursor-pointer"
+                            >
+                              Use Father&apos;s No.
+                            </button>
+                          )}
+                      </div>
+                      <input
+                        id="whatsapp_number"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        required
+                        placeholder="10-digit WhatsApp number"
+                        value={formData.whatsapp_number}
+                        onChange={(e) =>
+                          updateField("whatsapp_number", e.target.value.replace(/\D/g, "").slice(0, 10))
+                        }
+                        className={inputBase}
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label
+                          htmlFor="secondary_whatsapp_number"
+                          className="text-[13px] font-semibold text-[#1F2024]"
+                        >
+                          WhatsApp Number 2 (Alternate) <span className="text-[#6D1D3A]">*</span>
+                        </label>
+                        {formData.mother_phone.length === 10 &&
+                          formData.secondary_whatsapp_number !== formData.mother_phone && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateField("secondary_whatsapp_number", formData.mother_phone)
+                              }
+                              className="text-[11px] font-bold text-[#2F3B59] hover:underline cursor-pointer"
+                            >
+                              Use Mother&apos;s No.
+                            </button>
+                          )}
+                      </div>
+                      <input
+                        id="secondary_whatsapp_number"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        required
+                        placeholder="2nd 10-digit WhatsApp number"
+                        value={formData.secondary_whatsapp_number}
+                        onChange={(e) =>
+                          updateField(
+                            "secondary_whatsapp_number",
+                            e.target.value.replace(/\D/g, "").slice(0, 10)
+                          )
+                        }
                         className={inputBase}
                       />
                     </div>
@@ -1406,24 +1588,24 @@ export default function AdmissionWizard({ onSuccess }) {
 
               <hr className="border-[#EAE2D3]" />
 
-              {/* 2E. Secure Document Uploads (Student Photo, Birth Certificate, Aadhaar Card) */}
+              {/* 2E. Secure Document Uploads (3 Required Aadhaar Cards + Optional Photo/Birth Cert) */}
               <div className="space-y-3.5">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-[#1F2024]">
                     5. Upload Documents{" "}
-                    <span className="text-xs font-normal text-[#52555E]">
-                      (Optional — or bring at campus)
+                    <span className="text-xs font-semibold text-[#6D1D3A]">
+                      (Student, Father &amp; Mother Aadhaar Required *)
                     </span>
                   </h2>
                   <p className="text-xs text-[#52555E] mt-0.5 flex items-center gap-1.5">
                     <ShieldCheck size={14} className="text-[#059669] shrink-0" />
                     <span>
-                      Stored privately &amp; verified automatically. Only JPG, PNG, WebP or PDF accepted.
+                      Stored privately &amp; encrypted. Upload Aadhaar cards for Student, Father &amp; Mother; Photo &amp; Birth Certificate are optional online.
                     </span>
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {DOCUMENT_SLOTS.map((slot) => {
                     const uploadedDoc = (formData.documents || []).find(
                       (d) => d.type === slot.type
@@ -1437,17 +1619,26 @@ export default function AdmissionWizard({ onSuccess }) {
                         className={`p-3.5 rounded-lg border flex flex-col justify-between gap-3 ${
                           uploadedDoc
                             ? "border-[#059669]/50 bg-[#F7FDF9]"
+                            : slot.required
+                            ? "border-[#6D1D3A]/35 bg-[#FAF7F2]/80"
                             : "border-[#DFD4C1] bg-[#FAF7F2]/70"
                         }`}
                       >
                         <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 text-[#1F2024]">
+                          <div className="flex items-start gap-1.5 text-[#1F2024]">
                             {slot.isPhoto ? (
-                              <Camera size={15} className="text-[#6D1D3A] shrink-0" />
+                              <Camera size={15} className="text-[#6D1D3A] shrink-0 mt-0.5" />
                             ) : (
-                              <FileText size={15} className="text-[#6D1D3A] shrink-0" />
+                              <FileText size={15} className="text-[#6D1D3A] shrink-0 mt-0.5" />
                             )}
-                            <span className="text-xs font-bold leading-tight">{slot.label}</span>
+                            <span className="text-xs font-bold leading-tight">
+                              {slot.label}{" "}
+                              {slot.required ? (
+                                <span className="text-[#6D1D3A]">*</span>
+                              ) : (
+                                <span className="text-[#52555E] font-normal">(Optional)</span>
+                              )}
+                            </span>
                           </div>
                           <p className="text-[11px] text-[#52555E]">{slot.hint}</p>
                         </div>
@@ -1626,6 +1817,9 @@ export default function AdmissionWizard({ onSuccess }) {
                       {formData.father_phone}
                       {formData.father_occupation ? ` · ${formData.father_occupation}` : ""}
                     </span>
+                    <span className="text-xs font-mono text-[#1F2024] block">
+                      Aadhaar: {formatAadhaarDisplay(formData.father_aadhaar_number)}
+                    </span>
                     {formData.father_email && (
                       <span className="text-xs text-[#52555E] block">{formData.father_email}</span>
                     )}
@@ -1639,9 +1833,21 @@ export default function AdmissionWizard({ onSuccess }) {
                       {formData.mother_phone || "Phone not provided"}
                       {formData.mother_occupation ? ` · ${formData.mother_occupation}` : ""}
                     </span>
+                    <span className="text-xs font-mono text-[#1F2024] block">
+                      Aadhaar: {formatAadhaarDisplay(formData.mother_aadhaar_number)}
+                    </span>
                     {formData.mother_email && (
                       <span className="text-xs text-[#52555E] block">{formData.mother_email}</span>
                     )}
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-[11px] text-[#52555E] block">
+                      Registered WhatsApp Numbers
+                    </span>
+                    <span className="font-semibold text-[#1F2024]">
+                      WhatsApp 1: {formData.whatsapp_number} &nbsp;·&nbsp; WhatsApp 2:{" "}
+                      {formData.secondary_whatsapp_number}
+                    </span>
                   </div>
                   <div className="sm:col-span-2">
                     <span className="text-[11px] text-[#52555E] block">Home Address</span>
@@ -1675,9 +1881,9 @@ export default function AdmissionWizard({ onSuccess }) {
                   Original documents to bring during campus verification:
                 </p>
                 <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+                  <li>Student&apos;s Aadhaar Card, Father&apos;s Aadhaar Card &amp; Mother&apos;s Aadhaar Card (Required)</li>
                   <li>Child&apos;s Birth Certificate (Municipal / Panchayat)</li>
                   <li>4 passport-size photographs of the child &amp; 1 each of parents</li>
-                  <li>Aadhaar Card / Photo ID of Child or Parent</li>
                   {!isPrePrimarySelected && (
                     <li>Previous Report Card &amp; Transfer Certificate (for Class II &amp; Class III)</li>
                   )}

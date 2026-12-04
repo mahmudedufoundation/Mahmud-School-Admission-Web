@@ -27,8 +27,14 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
-function sanitizeDocuments(rawDocs, studentAadhaarDigits) {
-  const allowedTypes = new Set(["student_photo", "birth_certificate", "aadhaar_card"]);
+function sanitizeDocuments(rawDocs, { studentAadhaar, fatherAadhaar, motherAadhaar }) {
+  const allowedTypes = new Set([
+    "student_photo",
+    "birth_certificate",
+    "aadhaar_card",
+    "father_aadhaar_card",
+    "mother_aadhaar_card",
+  ]);
   const prefix = `admissions/${ACTIVE_SESSION_NAME}/`;
 
   const cleaned = Array.isArray(rawDocs)
@@ -42,7 +48,7 @@ function sanitizeDocuments(rawDocs, studentAadhaarDigits) {
             doc.path.startsWith(prefix) &&
             !doc.path.includes("..")
         )
-        .slice(0, 5)
+        .slice(0, 6)
         .map((doc) => ({
           type: doc.type,
           label: cleanText(doc.label || doc.type, 50),
@@ -52,24 +58,17 @@ function sanitizeDocuments(rawDocs, studentAadhaarDigits) {
           size_bytes: Number(doc.size_bytes) || 0,
           original_name: cleanText(doc.original_name || "", 80),
           uploaded_at: doc.uploaded_at || new Date().toISOString(),
-          ...(doc.type === "aadhaar_card" && studentAadhaarDigits
-            ? { aadhaar_number: studentAadhaarDigits }
+          ...(doc.type === "aadhaar_card" && studentAadhaar
+            ? { aadhaar_number: studentAadhaar }
+            : {}),
+          ...(doc.type === "father_aadhaar_card" && fatherAadhaar
+            ? { aadhaar_number: fatherAadhaar }
+            : {}),
+          ...(doc.type === "mother_aadhaar_card" && motherAadhaar
+            ? { aadhaar_number: motherAadhaar }
             : {}),
         }))
     : [];
-
-  // Preserve Student Aadhaar Number in documents JSONB even if Aadhaar image wasn't uploaded
-  if (
-    studentAadhaarDigits &&
-    !cleaned.some((d) => d.type === "aadhaar_card" && d.aadhaar_number)
-  ) {
-    cleaned.push({
-      type: "student_aadhaar_number",
-      label: "Student Aadhaar Number",
-      aadhaar_number: studentAadhaarDigits,
-      recorded_at: new Date().toISOString(),
-    });
-  }
 
   return cleaned;
 }
@@ -121,15 +120,30 @@ export async function POST(request) {
     const category = cleanText(body.category, 20) || "General";
     const applying_for_class_id = cleanText(body.applying_for_class_id, 60);
 
-    // Student Aadhaar Number (12 digits, optional if child doesn't have one yet, strictly 12 digits if provided)
-    const rawAadhaar = String(body.student_aadhaar_number || "").replace(/\D/g, "");
-    if (rawAadhaar.length > 0 && !/^\d{12}$/.test(rawAadhaar)) {
+    // Required 12-digit Aadhaar numbers for Student, Father & Mother
+    const student_aadhaar_number = String(body.student_aadhaar_number || "").replace(/\D/g, "");
+    if (!/^\d{12}$/.test(student_aadhaar_number)) {
       return NextResponse.json(
-        { error: "Student Aadhaar Number must be exactly 12 digits." },
+        { error: "Student's 12-digit Aadhaar Card Number is required." },
         { status: 400 }
       );
     }
-    const student_aadhaar_number = rawAadhaar || null;
+
+    const father_aadhaar_number = String(body.father_aadhaar_number || "").replace(/\D/g, "");
+    if (!/^\d{12}$/.test(father_aadhaar_number)) {
+      return NextResponse.json(
+        { error: "Father's 12-digit Aadhaar Card Number is required." },
+        { status: 400 }
+      );
+    }
+
+    const mother_aadhaar_number = String(body.mother_aadhaar_number || "").replace(/\D/g, "");
+    if (!/^\d{12}$/.test(mother_aadhaar_number)) {
+      return NextResponse.json(
+        { error: "Mother's 12-digit Aadhaar Card Number is required." },
+        { status: 400 }
+      );
+    }
 
     const father_name = cleanText(body.father_name, 80);
     const father_phone = cleanText(body.father_phone, 20);
@@ -139,6 +153,12 @@ export async function POST(request) {
     const mother_phone = cleanText(body.mother_phone, 20);
     const mother_email = cleanText(body.mother_email, 100);
     const mother_occupation = cleanText(body.mother_occupation, 80);
+    const whatsapp_number = String(body.whatsapp_number || "")
+      .replace(/\D/g, "")
+      .slice(-10);
+    const secondary_whatsapp_number = String(body.secondary_whatsapp_number || "")
+      .replace(/\D/g, "")
+      .slice(-10);
     const guardian_name = cleanText(body.guardian_name, 80);
     const guardian_phone = cleanText(body.guardian_phone, 20);
     const primary_contact = cleanText(body.primary_contact, 20) || "father";
@@ -155,9 +175,33 @@ export async function POST(request) {
     const transport_pickup_location = cleanText(body.transport_pickup_location, 120);
     const requires_hostel = !!body.requires_hostel;
 
-    const safeDocuments = sanitizeDocuments(body.documents, student_aadhaar_number);
+    const safeDocuments = sanitizeDocuments(body.documents, {
+      studentAadhaar: student_aadhaar_number,
+      fatherAadhaar: father_aadhaar_number,
+      motherAadhaar: mother_aadhaar_number,
+    });
     const photoDoc = safeDocuments.find((d) => d.type === "student_photo");
     const safePhotoPath = photoDoc ? photoDoc.path : null;
+
+    // Require uploaded Aadhaar cards for Student, Father & Mother
+    if (!safeDocuments.some((d) => d.type === "aadhaar_card")) {
+      return NextResponse.json(
+        { error: "Please upload Student's Aadhaar Card image or PDF." },
+        { status: 400 }
+      );
+    }
+    if (!safeDocuments.some((d) => d.type === "father_aadhaar_card")) {
+      return NextResponse.json(
+        { error: "Please upload Father's Aadhaar Card image or PDF." },
+        { status: 400 }
+      );
+    }
+    if (!safeDocuments.some((d) => d.type === "mother_aadhaar_card")) {
+      return NextResponse.json(
+        { error: "Please upload Mother's Aadhaar Card image or PDF." },
+        { status: 400 }
+      );
+    }
 
     // Required field validation
     if (!first_name || !last_name || !date_of_birth || !gender || !applying_for_class_id) {
@@ -242,7 +286,7 @@ export async function POST(request) {
       );
     }
 
-    // 3. Validate primary 10-digit Indian mobile & 6-digit PIN
+    // 3. Validate primary 10-digit Indian mobile, 2 WhatsApp numbers & 6-digit PIN
     const primaryPhoneDigits = String(
       father_phone || mother_phone || guardian_phone || ""
     ).replace(/\D/g, "");
@@ -251,6 +295,20 @@ export async function POST(request) {
     if (primaryPhoneDigits.length < 10 || !/^[6-9]\d{9}$/.test(normalizedPhone10)) {
       return NextResponse.json(
         { error: "Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9)." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[6-9]\d{9}$/.test(whatsapp_number)) {
+      return NextResponse.json(
+        { error: "Please enter a valid 10-digit Primary WhatsApp Number (WhatsApp No. 1)." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[6-9]\d{9}$/.test(secondary_whatsapp_number)) {
+      return NextResponse.json(
+        { error: "Please enter a valid 10-digit Secondary WhatsApp Number (WhatsApp No. 2)." },
         { status: 400 }
       );
     }
@@ -293,7 +351,9 @@ export async function POST(request) {
     // 5. Duplicate submission guard
     const { data: existingApps } = await supabase
       .from("admission_applications")
-      .select("application_number, father_phone, mother_phone, guardian_phone")
+      .select(
+        "application_number, father_phone, mother_phone, guardian_phone, whatsapp_number, secondary_whatsapp_number"
+      )
       .eq("school_id", DEFAULT_SCHOOL_ID)
       .eq("academic_session_id", targetSessionId)
       .ilike("first_name", first_name)
@@ -302,10 +362,16 @@ export async function POST(request) {
       .limit(5);
 
     const duplicateMatch = (existingApps || []).find((app) => {
-      const phones = [app.father_phone, app.mother_phone, app.guardian_phone]
+      const phones = [
+        app.father_phone,
+        app.mother_phone,
+        app.guardian_phone,
+        app.whatsapp_number,
+        app.secondary_whatsapp_number,
+      ]
         .filter(Boolean)
         .map((p) => String(p).replace(/\D/g, ""));
-      return phones.some((p) => p.endsWith(normalizedPhone10));
+      return phones.some((p) => p.endsWith(normalizedPhone10) || p.endsWith(whatsapp_number));
     });
 
     if (duplicateMatch) {
@@ -359,7 +425,11 @@ export async function POST(request) {
       requires_hostel: isPrePrimary ? false : requires_hostel,
       documents: safeDocuments,
       status: "submitted",
-      ...(student_aadhaar_number ? { student_aadhaar_number } : {}),
+      student_aadhaar_number,
+      father_aadhaar_number,
+      mother_aadhaar_number,
+      whatsapp_number,
+      secondary_whatsapp_number,
     };
 
     let inserted = null;

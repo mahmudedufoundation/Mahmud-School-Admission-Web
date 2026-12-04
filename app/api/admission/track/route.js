@@ -58,7 +58,7 @@ export async function GET(request) {
       `)
       .eq("school_id", DEFAULT_SCHOOL_ID)
       .or(
-        `application_number.ilike.%${query}%,father_phone.ilike.%${query}%,mother_phone.ilike.%${query}%,guardian_phone.ilike.%${query}%`
+        `application_number.ilike.%${query}%,father_phone.ilike.%${query}%,mother_phone.ilike.%${query}%,whatsapp_number.ilike.%${query}%,secondary_whatsapp_number.ilike.%${query}%,guardian_phone.ilike.%${query}%`
       )
       .order("created_at", { ascending: false })
       .limit(5);

@@ -1,40 +1,45 @@
 import React from "react";
 import Link from "next/link";
 import {
-  GraduationCap,
   Beaker,
-  TrendingUp,
-  Palette,
-  ArrowRight,
-  ShieldCheck,
+  BookOpen,
+  ArrowUpRight,
   CheckCircle2,
   Phone,
-  FileCheck2,
-  BookOpen,
+  Stethoscope,
+  Award,
 } from "lucide-react";
 import AdmissionNavbar from "@/components/AdmissionNavbar";
 import AdmissionFooter from "@/components/AdmissionFooter";
+import {
+  SCAT_REGISTRATION_URL,
+  SCHOOL_HELPLINE_DISPLAY,
+  SCHOOL_HELPLINE_SECONDARY,
+  SCHOOL_HELPLINE_TEL,
+} from "@/lib/constants";
 
 export const metadata = {
-  title: "Class 11 Science, Commerce & Arts Admission 2027–2028 | Mahmud International School Rupahi",
+  title:
+    "Class 11 Science & Arts Admission 2027–2028 (MIS Ignite Wing) | Mahmud International School Rupahi",
   description:
-    "Apply for Class XI admission in Science (PCM/PCB), Commerce, and Arts at Mahmud International School, Rupahi, Nagaon, Assam. Modern physics/chemistry/biology labs, integrated NEET/JEE coaching, expert faculty & hostel boarding.",
+    "Apply for Class XI Science (PCM/PCB/PCMB) and Arts admissions under MIS Ignite Wing at Mahmud International School, Rupahi, Nagaon, Assam. Integrated NEET, JEE, UPSC & APSC coaching with modern labs and residential hostel.",
   keywords: [
     "class 11 science admission rupahi",
-    "class 11 admission rupahi nagaon",
-    "senior secondary school rupahi",
-    "class 11 commerce admission rupahi",
     "class 11 arts admission rupahi",
-    "neet coaching school rupahi",
+    "mis ignite wing mahmud international school",
+    "senior secondary school rupahi nagaon",
+    "neet jee coaching school rupahi",
+    "upsc apsc foundation arts school nagaon",
     "best junior college rupahi nagaon",
   ],
   alternates: {
     canonical: "https://admission.misrupahi.com/class-11-admission-rupahi",
   },
   openGraph: {
-    title: "Class 11 Science, Commerce & Arts Admission | Mahmud International School Rupahi",
+    title:
+      "Class 11 Science & Arts Admission (MIS Ignite Wing) | Mahmud International School Rupahi",
     description:
-      "Join premier Senior Secondary education in Rupahi, Nagaon. Specialized Science, Commerce, and Arts streams with modern labs and entrance guidance.",
+      "MIS Ignite Wing (Class XI–XII Science & Arts) in Rupahi, Nagaon — integrated NEET, JEE, UPSC & APSC preparation, modern laboratories, and residential hostel.",
     url: "https://admission.misrupahi.com/class-11-admission-rupahi",
     siteName: "Mahmud International School Admissions",
     locale: "en_IN",
@@ -47,11 +52,13 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "Course",
-      name: "Class 11 & 12 Senior Secondary Stream Admissions (Science, Commerce, Arts)",
-      description: "Class XI admission with integrated competitive entrance coaching (NEET, JEE, CUET) in Rupahi, Nagaon, Assam.",
+      name: "MIS Ignite Wing — Class 11 & 12 Senior Secondary (Science & Arts)",
+      description:
+        "Senior Secondary Science & Arts admissions in Rupahi, Nagaon, Assam with integrated NEET, JEE, UPSC & APSC preparation.",
       provider: {
         "@type": "School",
         name: "Mahmud International School",
+        telephone: "+91-93650-34877",
         url: "https://admission.misrupahi.com",
       },
     },
@@ -61,13 +68,13 @@ const jsonLd = {
         {
           "@type": "ListItem",
           position: 1,
-          name: "Home",
+          name: "Admission Portal",
           item: "https://admission.misrupahi.com",
         },
         {
           "@type": "ListItem",
           position: 2,
-          name: "Class 11 Admission Rupahi",
+          name: "Class 11 Science & Arts (MIS Ignite Wing)",
           item: "https://admission.misrupahi.com/class-11-admission-rupahi",
         },
       ],
@@ -77,7 +84,7 @@ const jsonLd = {
 
 export default function Class11AdmissionRupahiPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#f8fafc]">
+    <div className="min-h-screen flex flex-col bg-[#F3EEE5] text-[#1F2024]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -87,148 +94,169 @@ export default function Class11AdmissionRupahiPage() {
       <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto space-y-8">
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Link href="/" className="hover:text-slate-900 transition-colors">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-2 text-xs font-medium text-[#52555E]"
+          >
+            <Link href="/" className="hover:text-[#6D1D3A] transition-colors">
               Admission Portal
             </Link>
-            <span>/</span>
-            <span className="text-slate-900 font-semibold">Class 11 Admission (Rupahi)</span>
+            <span className="text-[#C9BEA9]">/</span>
+            <span className="text-[#1F2024] font-semibold">
+              Class XI Science &amp; Arts (MIS Ignite Wing)
+            </span>
           </nav>
 
-          {/* Hero Banner */}
-          <section className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-10 text-center relative overflow-hidden">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-900 text-xs font-bold uppercase tracking-wider mb-4 shadow-2xs">
-              <GraduationCap size={15} className="text-indigo-600" />
-              <span>Senior Secondary Admissions 2027–2028</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-tight max-w-2xl mx-auto">
-              Class 11 Science, Commerce & Arts Admissions in Rupahi
+          {/* Editorial Hero */}
+          <section className="bg-[#FFFDF8] rounded-xl border border-[#DFD4C1] border-t-[3px] border-t-[#6D1D3A] p-6 sm:p-10 text-center space-y-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#6D1D3A]">
+              MIS Ignite Wing · Senior Secondary Admissions 2027–2028
+            </p>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1F2024] tracking-tight leading-tight max-w-2xl mx-auto">
+              Class XI Science &amp; Arts Admissions in Rupahi
             </h1>
-            <p className="text-xs sm:text-sm md:text-base text-slate-600 max-w-xl mx-auto mt-3 leading-relaxed">
-              Equip your career with specialized streams, world-class laboratory infrastructure, and integrated entrance coaching (NEET / JEE / CUET) in Rupahi, Nagaon, Assam.
+            <p className="text-sm sm:text-[15px] text-[#52555E] max-w-2xl mx-auto leading-relaxed">
+              Focused board preparation in <strong className="text-[#1F2024]">Science &amp; Arts</strong> with expert faculty, hands-on laboratories, practicing Islamic values, and integrated{" "}
+              <strong className="text-[#1F2024]">NEET, JEE, UPSC &amp; APSC</strong> mentorship.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
-              <Link
-                href="/#admission-wizard-card"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:scale-[1.02]"
-              >
-                <span>Apply for Class 11 Online</span>
-                <ArrowRight size={14} />
-              </Link>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-3">
               <a
-                href="tel:+919854012345"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors"
+                href={SCAT_REGISTRATION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#6D1D3A] hover:bg-[#55142B] text-[#FFFDF8] text-sm font-semibold transition-colors"
               >
-                <Phone size={14} className="text-emerald-600" />
-                <span>Stream Counseling: +91 98540 12345</span>
+                <span>Register for Class XI via SCAT 2026</span>
+                <ArrowUpRight size={15} />
+              </a>
+              <a
+                href={SCHOOL_HELPLINE_TEL}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FAF7F2] hover:bg-[#EAE2D3] border border-[#DFD4C1] text-[#1F2024] text-sm font-semibold transition-colors"
+              >
+                <Phone size={14} className="text-[#6D1D3A]" />
+                <span>Stream Counseling: {SCHOOL_HELPLINE_DISPLAY}</span>
               </a>
             </div>
           </section>
 
-          {/* 3 Streams Detailed Cards */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* 2 Official Streams: Science & Arts */}
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Science Stream */}
-            <div className="p-6 bg-white rounded-3xl border border-indigo-100 shadow-2xs space-y-4 relative overflow-hidden">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-                <Beaker size={20} />
+            <div className="p-6 bg-[#FFFDF8] rounded-xl border border-[#DFD4C1] space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-[#F7ECF0] border border-[#6D1D3A]/20 text-[#6D1D3A] flex items-center justify-center shrink-0">
+                  <Beaker size={20} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#1F2024] leading-tight">
+                    Science Stream
+                  </h2>
+                  <p className="text-xs font-semibold text-[#6D1D3A]">
+                    PCM / PCB / PCMB · Integrated NEET &amp; JEE
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Science Stream</h3>
-                <span className="text-[11px] font-semibold text-indigo-700">PCM / PCB / PCMB</span>
-              </div>
-              <ul className="text-xs text-slate-600 space-y-2">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Physics, Chemistry, Math & Biology</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Modern Experimental Science Labs</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Integrated NEET & JEE Modules</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Computer Science / Informatics Practice</span>
-                </li>
-              </ul>
-            </div>
 
-            {/* Commerce Stream */}
-            <div className="p-6 bg-white rounded-3xl border border-amber-100 shadow-2xs space-y-4 relative overflow-hidden">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
-                <TrendingUp size={20} />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Commerce Stream</h3>
-                <span className="text-[11px] font-semibold text-amber-700">Business & Finance Focus</span>
-              </div>
-              <ul className="text-xs text-slate-600 space-y-2">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Accountancy, Business Studies & Economics</span>
+              <ul className="text-xs sm:text-[13px] text-[#52555E] space-y-2.5 pt-1">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#6D1D3A] shrink-0 mt-0.5" />
+                  <span>Physics, Chemistry, Mathematics, Biology &amp; Computer Science</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Applied Mathematics Option</span>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#6D1D3A] shrink-0 mt-0.5" />
+                  <span>Dedicated experimental Physics, Chemistry &amp; Biology laboratories</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>CA Foundation & CUET Prep</span>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#6D1D3A] shrink-0 mt-0.5" />
+                  <span>Structured NEET &amp; JEE test series built directly into daily timetable</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Financial Literacy & Case Studies</span>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#6D1D3A] shrink-0 mt-0.5" />
+                  <span>Separate residential hostel &amp; evening doubt-clearing mentorship</span>
                 </li>
               </ul>
             </div>
 
             {/* Arts Stream */}
-            <div className="p-6 bg-white rounded-3xl border border-blue-100 shadow-2xs space-y-4 relative overflow-hidden">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
-                <Palette size={20} />
+            <div className="p-6 bg-[#FFFDF8] rounded-xl border border-[#DFD4C1] space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-[#EAE2D3]/70 border border-[#DFD4C1] text-[#2F3B59] flex items-center justify-center shrink-0">
+                  <BookOpen size={20} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#1F2024] leading-tight">
+                    Arts &amp; Humanities
+                  </h2>
+                  <p className="text-xs font-semibold text-[#2F3B59]">
+                    Civil Services Focus · UPSC &amp; APSC Foundation
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Arts & Humanities</h3>
-                <span className="text-[11px] font-semibold text-blue-700">Civil Services & Media</span>
-              </div>
-              <ul className="text-xs text-slate-600 space-y-2">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Political Science, History & Sociology</span>
+
+              <ul className="text-xs sm:text-[13px] text-[#52555E] space-y-2.5 pt-1">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#2F3B59] shrink-0 mt-0.5" />
+                  <span>Political Science, History, Economics, Sociology &amp; Geography</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Geography, Economics & English Electives</span>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#2F3B59] shrink-0 mt-0.5" />
+                  <span>Integrated UPSC, APSC &amp; CUET foundation orientation seminars</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>UPSC/APSC Foundation Seminars</span>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#2F3B59] shrink-0 mt-0.5" />
+                  <span>Essay writing, debate, public speaking &amp; analytical reasoning</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Critical Thinking & Oratory Debates</span>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 size={15} className="text-[#2F3B59] shrink-0 mt-0.5" />
+                  <span>Personalised board mentorship &amp; ethical character development</span>
                 </li>
               </ul>
             </div>
           </section>
 
-          {/* Bottom Direct CTA */}
-          <div className="text-center bg-white p-8 rounded-3xl border border-slate-200">
-            <h3 className="text-lg font-bold text-slate-900">Limited Seats Available for Session 2027–2028</h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              Merit-based admissions open for Class 10 graduates from SEBA, CBSE, and ICSE boards.
-            </p>
+          {/* SCAT Scholarship Banner */}
+          <section className="bg-[#2F3B59] text-[#FFFDF8] rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-xl">
+              <div className="flex items-center gap-2 text-[#F59E0B] text-xs font-bold uppercase tracking-wider">
+                <Award size={15} />
+                <span>Merit Scholarships via SCAT 2026</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold">
+                Appear in SCAT 2026 for Class XI Admission &amp; Scholarships
+              </h2>
+              <p className="text-xs sm:text-sm text-[#EAE2D3] leading-relaxed">
+                Open to Class X students from SEBA, CBSE, and ICSE boards. Scholarships up to ₹ 1,50,000/- for top performers. Call{" "}
+                <strong className="text-white">
+                  {SCHOOL_HELPLINE_DISPLAY} / {SCHOOL_HELPLINE_SECONDARY}
+                </strong>{" "}
+                for stream guidance.
+              </p>
+            </div>
+            <a
+              href={SCAT_REGISTRATION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-[#FFFDF8] hover:bg-[#EAE2D3] text-[#1F2024] text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>Register on SCAT</span>
+              <ArrowUpRight size={15} />
+            </a>
+          </section>
+
+          {/* Note for Younger Siblings */}
+          <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#DFD4C1] text-xs text-[#52555E] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="flex items-center gap-2">
+              <Stethoscope size={15} className="text-[#6D1D3A] shrink-0" />
+              <span>
+                Looking for Pre-Primary or Primary admission (Iqra Wing, Genesis Wing, or Prism Wing Class I–III)?
+              </span>
+            </span>
             <Link
               href="/#admission-wizard-card"
-              className="inline-flex items-center gap-2 mt-4 px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-colors"
+              className="font-bold text-[#6D1D3A] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
             >
-              <span>Submit Class 11 Registration Form</span>
-              <ArrowRight size={14} />
+              Apply Online Here →
             </Link>
           </div>
         </div>

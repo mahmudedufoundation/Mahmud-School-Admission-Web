@@ -122,6 +122,11 @@ export default function AdmissionFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/class-11-admission-rupahi" className="hover:text-[#6D1D3A] transition-colors">
+                  Class XI Science &amp; Arts (MIS Ignite)
+                </Link>
+              </li>
+              <li>
                 <Link href="/school-bus-routes-rupahi" className="hover:text-[#6D1D3A] transition-colors">
                   GPS Bus Routes
                 </Link>
